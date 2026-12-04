@@ -24,7 +24,7 @@ export const THEMES: Theme[] = [
   {
     id: 'gece',
     name: 'Gece',
-    note: 'Koyu çinko, zümrüt vurgu',
+    note: 'Koyu çinko, kahverengi vurgu',
     dark: true,
     bg: '#09090B',
     surface: '#151518',
@@ -32,11 +32,11 @@ export const THEMES: Theme[] = [
     ink: '#FAFAFA',
     mute: '#A1A1AA',
     line: 'rgba(255,255,255,0.08)',
-    acc: '#34D399',
-    accInk: '#052E1F',
+    acc: '#A0682D',
+    accInk: '#FFFFFF',
     dock: 'rgba(39,39,42,0.82)',
     dockInk: '#FAFAFA',
-    map: { water: '#0A0B0D', land: '#24272D', border: '#3F434B', front: '#34D399', marker: ['#71717A', '#FBBF24', '#F87171'], label: '#E4E4E7' },
+    map: { water: '#0A0B0D', land: '#24272D', border: '#3F434B', front: '#A0682D', marker: ['#71717A', '#FBBF24', '#F87171'], label: '#E4E4E7' },
   },
   {
     id: 'kirec',
