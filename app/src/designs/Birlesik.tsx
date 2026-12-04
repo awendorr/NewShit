@@ -11,6 +11,7 @@ import {
 import { CATEGORIES, type Article, type CategoryId } from '../data/types'
 import { WarMap } from '../components/WarMap'
 import { LogoHorizontal } from '../components/Logo'
+import { syncAppIcon } from '../native/appIcon'
 import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
 import type { DesignProps, Screen } from './types'
 
@@ -58,6 +59,7 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
   const [accent, setAccentState] = useState(initialAccent)
   const [picker, setPicker] = useState(false)
   const theme = withAccent(base, accent)
+  useEffect(() => syncAppIcon(theme.acc), [theme.acc])
   const pick = (t: Theme) => {
     setBase(t)
     writeStore('newshit.theme', t.id)
