@@ -83,7 +83,7 @@ def dedupe(items: list[RawItem], threshold: float = 0.5) -> list[Cluster]:
 
 
 def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours: int = 48,
-        max_articles: int = 400, now: datetime | None = None) -> dict:
+        per_category: int = 60, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     sources = load_sources(sources_path)
     raw, status = fetch_all(sources)
@@ -141,8 +141,15 @@ def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours
                     events.append(evt)
         articles.append(a)
 
+    # Her kategoriden en önemli N haber: kalabalık kategoriler (gündem) azınlıkları (savaş, ekonomi) ezmesin
     articles.sort(key=lambda a: (a.priority, a.published_at), reverse=True)
-    articles = articles[:max_articles]
+    taken: dict[str, int] = {}
+    kept_articles = []
+    for a in articles:
+        if taken.get(a.category, 0) < per_category:
+            taken[a.category] = taken.get(a.category, 0) + 1
+            kept_articles.append(a)
+    articles = kept_articles
     keep = {a.id for a in articles}
     events = [e for e in events if e.article_id in keep]
     cache.prune({t["key"] for t in to_translate})
@@ -178,6 +185,7 @@ def main() -> None:
     ap.add_argument("--max-age-hours", type=int, default=48)
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     run(args.sources, args.out, translate=not args.no_translate, max_age_hours=args.max_age_hours)
 
 
