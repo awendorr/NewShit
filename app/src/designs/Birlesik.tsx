@@ -10,7 +10,7 @@ import {
 } from '../data/mock'
 import { CATEGORIES, type Article, type CategoryId } from '../data/types'
 import { WarMap } from '../components/WarMap'
-import { THEMES, themeVars, type Theme } from './themes'
+import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
 import type { DesignProps, Screen } from './types'
 
 const spring = { type: 'spring', stiffness: 100, damping: 20 } as const
@@ -24,28 +24,46 @@ const CH_COLORS: Record<CategoryId, string> = {
   turkiye: '#9F1239', siyaset: '#57534E', ekonomi_tr: '#A16207', ekonomi_global: '#4D7C0F', dunya: '#334155',
 }
 
-function initialTheme(): Theme {
-  const q = window.location.hash.split('?')[1] ?? ''
-  const fromUrl = new URLSearchParams(q).get('theme')
-  let saved: string | null = null
+const DEFAULT_THEME = 'gece'
+
+function readStore(key: string): string | null {
   try {
-    saved = localStorage.getItem('newshit.theme')
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function writeStore(key: string, v: string | null) {
+  try {
+    if (v === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, v)
   } catch {
     /* depolama yok */
   }
-  return THEMES.find((t) => t.id === fromUrl) ?? THEMES.find((t) => t.id === saved) ?? THEMES[0]
+}
+const urlParam = (k: string) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(k)
+
+function initialTheme(): Theme {
+  const id = urlParam('theme') ?? readStore('newshit.theme') ?? DEFAULT_THEME
+  return THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME)!
+}
+function initialAccent(): string | null {
+  const a = urlParam('accent')
+  return a ? `#${a.replace('#', '')}` : readStore('newshit.accent')
 }
 
 export default function Birlesik({ screen, articleId, go }: DesignProps) {
-  const [theme, setTheme] = useState(initialTheme)
+  const [base, setBase] = useState(initialTheme)
+  const [accent, setAccentState] = useState(initialAccent)
   const [picker, setPicker] = useState(false)
+  const theme = withAccent(base, accent)
   const pick = (t: Theme) => {
-    setTheme(t)
-    try {
-      localStorage.setItem('newshit.theme', t.id)
-    } catch {
-      /* depolama yok */
-    }
+    setBase(t)
+    writeStore('newshit.theme', t.id)
+  }
+  const setAccent = (hex: string | null) => {
+    setAccentState(hex)
+    writeStore('newshit.accent', hex)
   }
   const tab: Screen = screen === 'channel' ? 'channels' : screen
   const showDock = screen !== 'detail' && screen !== 'channel'
@@ -87,14 +105,17 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
         </nav>
       )}
 
-      <AnimatePresence>{picker && <ThemeSheet current={theme} onPick={pick} onClose={() => setPicker(false)} />}</AnimatePresence>
+      <AnimatePresence>{picker && <ThemeSheet current={base} accent={accent} onAccent={setAccent} onPick={pick} onClose={() => setPicker(false)} />}</AnimatePresence>
     </div>
   )
 }
 
 /* ---------------- Tema secici ---------------- */
 
-function ThemeSheet({ current, onPick, onClose }: { current: Theme; onPick: (t: Theme) => void; onClose: () => void }) {
+function ThemeSheet({
+  current, accent, onAccent, onPick, onClose,
+}: { current: Theme; accent: string | null; onAccent: (hex: string | null) => void; onPick: (t: Theme) => void; onClose: () => void }) {
+  const active = (accent ?? current.acc).toUpperCase()
   return (
     <>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-30 bg-black/40" onClick={onClose} />
@@ -112,7 +133,37 @@ function ThemeSheet({ current, onPick, onClose }: { current: Theme; onPick: (t: 
             <X size={16} />
           </button>
         </div>
-        <ul className="mt-3 space-y-2 pb-3">
+        <section className="mt-4">
+          <div className="flex items-baseline justify-between">
+            <h3 className="text-[13px] font-semibold">Vurgu rengi</h3>
+            {accent && (
+              <button onClick={() => onAccent(null)} className="text-[12px] text-(--mute) underline underline-offset-2">
+                Temanın rengine dön
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-5 justify-items-start gap-3">
+            {[current.acc, ...ACCENT_PRESETS.filter((c) => c.toUpperCase() !== current.acc.toUpperCase())].map((c) => (
+              <button
+                key={c}
+                onClick={() => onAccent(c.toUpperCase() === current.acc.toUpperCase() ? null : c)}
+                aria-label={`Vurgu ${c}`}
+                className="grid size-10 shrink-0 place-items-center rounded-full active:scale-90"
+                style={{ background: c, boxShadow: active === c.toUpperCase() ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : undefined }}
+              >
+                {active === c.toUpperCase() && <Checks size={16} weight="bold" style={{ color: inkOn(c) }} />}
+              </button>
+            ))}
+            <label className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-(--mute) text-(--mute)" aria-label="Özel renk">
+              <Palette size={17} />
+              <input type="color" value={accent ?? current.acc} onChange={(e) => onAccent(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+            </label>
+          </div>
+          <p className="mt-1.5 font-mono text-[11.5px] text-(--mute)">{active}</p>
+        </section>
+
+        <h3 className="mt-4 text-[13px] font-semibold">Tema</h3>
+        <ul className="mt-2 space-y-2 pb-3">
           {THEMES.map((t) => (
             <li key={t.id}>
               <button

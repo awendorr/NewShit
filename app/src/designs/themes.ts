@@ -22,23 +22,6 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   {
-    id: 'kirec',
-    name: 'Kireç',
-    note: 'Açık, sıcak gri zemin, kiremit vurgu',
-    dark: false,
-    bg: '#F4F4F2',
-    surface: '#FFFFFF',
-    surface2: '#EEEEEB',
-    ink: '#18181B',
-    mute: '#71717A',
-    line: 'rgba(24,24,27,0.08)',
-    acc: '#E4572E',
-    accInk: '#FFFFFF',
-    dock: '#18181B',
-    dockInk: '#FFFFFF',
-    map: { water: '#EEF0F1', land: '#FFFFFF', border: '#D4D4D8', front: '#E4572E', marker: ['#A1A1AA', '#F59E0B', '#E4572E'], label: '#18181B' },
-  },
-  {
     id: 'gece',
     name: 'Gece',
     note: 'Koyu çinko, zümrüt vurgu',
@@ -54,6 +37,23 @@ export const THEMES: Theme[] = [
     dock: 'rgba(39,39,42,0.82)',
     dockInk: '#FAFAFA',
     map: { water: '#0A0B0D', land: '#24272D', border: '#3F434B', front: '#34D399', marker: ['#71717A', '#FBBF24', '#F87171'], label: '#E4E4E7' },
+  },
+  {
+    id: 'kirec',
+    name: 'Kireç',
+    note: 'Açık, sıcak gri zemin, kiremit vurgu',
+    dark: false,
+    bg: '#F4F4F2',
+    surface: '#FFFFFF',
+    surface2: '#EEEEEB',
+    ink: '#18181B',
+    mute: '#71717A',
+    line: 'rgba(24,24,27,0.08)',
+    acc: '#E4572E',
+    accInk: '#FFFFFF',
+    dock: '#18181B',
+    dockInk: '#FFFFFF',
+    map: { water: '#EEF0F1', land: '#FFFFFF', border: '#D4D4D8', front: '#E4572E', marker: ['#A1A1AA', '#F59E0B', '#E4572E'], label: '#18181B' },
   },
   {
     id: 'kagit',
@@ -124,4 +124,22 @@ export function themeVars(t: Theme): CSSProperties {
     color: t.ink,
     colorScheme: t.dark ? 'dark' : 'light',
   }
+}
+
+export const ACCENT_PRESETS = ['#34D399', '#2DD4BF', '#3B82F6', '#E30A17', '#E4572E', '#F5B83D', '#D4E157', '#F472B6']
+
+/** Vurgu renginin uzerindeki yazi icin acik/koyu secimi (WCAG goreli parlaklik) */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+  return L > 0.36 ? '#0B0B0D' : '#FFFFFF'
+}
+
+export function withAccent(t: Theme, hex: string | null): Theme {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return t
+  return { ...t, acc: hex, accInk: inkOn(hex), map: { ...t.map, front: hex } }
 }

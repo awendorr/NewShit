@@ -14,7 +14,7 @@ React + Tailwind v4 + Framer Motion, Capacitor ile Android APK'ya paketlenir.
 - **Cephe**: harita, zaman aralığı kaydırıcısı, kaydırmalı olay kartları
 
 Renk temaları (`src/designs/themes.ts`, Pano'daki palet simgesinden seçilir, hatırlanır):
-Kireç, Gece, Kâğıt, Zeytin, Bordo. Ekran görüntüleri: `docs/ui/birlesik-temalar.jpg`.
+Gece (varsayılan), Kireç, Kâğıt, Zeytin, Bordo. Vurgu rengi ayrıca serbestçe seçilebilir (hazır renkler + renk seçici). Ekran görüntüleri: `docs/ui/birlesik-temalar.jpg`.
 
 ## 7 ilk öneri
 
