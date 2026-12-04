@@ -1,0 +1,28 @@
+name: Futbol kaynak testi (geçici)
+on:
+  push:
+    branches: [claude/project-thread-vnfxar]
+    paths: ['.github/workflows/football-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          g(){ curl -sS -m 25 -A "Mozilla/5.0 (Linux; Android 14)" -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2" >> status.txt || echo "$1 FAIL" >> status.txt; }
+          g espn_scoreboard.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard"
+          g espn_scoreboard_range.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20261127-20261211&limit=100"
+          g espn_standings.json "https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings"
+          g tsdb123_table.json "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4339&s=2026-2027"
+          g tsdb123_table25.json "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4339&s=2025-2026"
+          g tsdb123_past.json "https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4339"
+          g tsdb123_next.json "https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4339"
+          g tsdb3_table.json "https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=4339&s=2026-2027"
+          cat status.txt
+          cd ..
+          git init -q probe && mv out/* probe/ && cd probe
+          git config user.name probe && git config user.email probe@users.noreply.github.com
+          git add -A && git commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/football-probe
