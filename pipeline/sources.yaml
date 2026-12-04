@@ -1,0 +1,69 @@
+# NewShit haber kaynakları. Hepsi ücretsiz ve anahtarsız.
+# kind: rss | telegram
+# category: kaynağın varsayılan kategorisi (anahtar kelime kuralları bunu ezebilir)
+# weight: kaynağın güvenilirlik/önem puanı (0-20), önceliğe eklenir
+# lang: içeriğin dili; "tr" dışındakiler Türkçeye çevrilir
+# filter: (isteğe bağlı) yalnızca bu kelimelerden birini içeren haberleri al
+
+sources:
+  # ---------------- Türkiye gündem / siyaset ----------------
+  - {name: Anadolu Ajansı, kind: rss, lang: tr, category: turkiye, weight: 18, url: "https://www.aa.com.tr/tr/rss/default?cat=guncel"}
+  - {name: Anadolu Ajansı, kind: rss, lang: tr, category: siyaset, weight: 18, url: "https://www.aa.com.tr/tr/rss/default?cat=politika"}
+  - {name: TRT Haber, kind: rss, lang: tr, category: turkiye, weight: 16, url: "https://www.trthaber.com/manset_articles.rss"}
+  - {name: TRT Haber, kind: rss, lang: tr, category: turkiye, weight: 16, url: "https://www.trthaber.com/sondakika_articles.rss"}
+  - {name: TRT Haber, kind: rss, lang: tr, category: turkiye, weight: 16, url: "https://www.trthaber.com/gundem_articles.rss"}
+  - {name: NTV, kind: rss, lang: tr, category: turkiye, weight: 14, url: "https://www.ntv.com.tr/gundem.rss"}
+  - {name: BBC Türkçe, kind: rss, lang: tr, category: turkiye, weight: 16, url: "https://feeds.bbci.co.uk/turkce/rss.xml"}
+  - {name: DW Türkçe, kind: rss, lang: tr, category: turkiye, weight: 14, url: "https://rss.dw.com/rdf/rss-tur-all"}
+  - {name: Hürriyet, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.hurriyet.com.tr/rss/gundem"}
+  - {name: Cumhuriyet, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.cumhuriyet.com.tr/rss/son_dakika.xml"}
+  - {name: Sözcü, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.sozcu.com.tr/feeds-rss-category-sozcu"}
+  - {name: Sabah, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.sabah.com.tr/rss/gundem.xml"}
+  - {name: Habertürk, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.haberturk.com/rss"}
+  - {name: CNN Türk, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.cnnturk.com/feed/rss/all/news"}
+  - {name: Euronews Türkçe, kind: rss, lang: tr, category: dunya, weight: 12, url: "https://tr.euronews.com/rss"}
+
+  # ---------------- Şehit haberleri (Google News araması) ----------------
+  - {name: Google Haberler, kind: rss, lang: tr, category: sehitler, weight: 10, url: "https://news.google.com/rss/search?q=%C5%9Fehit+when:2d&hl=tr&gl=TR&ceid=TR:tr", filter: ["şehit"]}
+
+  # ---------------- Süper Lig ----------------
+  - {name: Anadolu Ajansı Spor, kind: rss, lang: tr, category: superlig, weight: 14, url: "https://www.aa.com.tr/tr/rss/default?cat=spor"}
+  - {name: TRT Spor, kind: rss, lang: tr, category: superlig, weight: 12, url: "https://www.trthaber.com/spor_articles.rss"}
+  - {name: Hürriyet Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.hurriyet.com.tr/rss/spor"}
+  - {name: A Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.aspor.com.tr/rss/anasayfa.xml"}
+  - {name: Sabah Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.sabah.com.tr/rss/spor.xml"}
+  - {name: Google Haberler, kind: rss, lang: tr, category: superlig, weight: 8, url: "https://news.google.com/rss/search?q=%22S%C3%BCper+Lig%22+when:1d&hl=tr&gl=TR&ceid=TR:tr"}
+
+  # ---------------- Yapay zeka (Anthropic, OpenAI, Google, Microsoft) ----------------
+  - {name: Anthropic, kind: rss, lang: en, category: yapay_zeka, weight: 20, url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml"}
+  - {name: OpenAI, kind: rss, lang: en, category: yapay_zeka, weight: 20, url: "https://openai.com/news/rss.xml"}
+  - {name: Google AI Blog, kind: rss, lang: en, category: yapay_zeka, weight: 18, url: "https://blog.google/technology/ai/rss/"}
+  - {name: Google DeepMind, kind: rss, lang: en, category: yapay_zeka, weight: 18, url: "https://deepmind.google/blog/rss.xml"}
+  - {name: Microsoft, kind: rss, lang: en, category: teknoloji, weight: 16, url: "https://blogs.microsoft.com/feed/"}
+  - {name: Microsoft Source, kind: rss, lang: en, category: teknoloji, weight: 14, url: "https://news.microsoft.com/source/feed/"}
+  - {name: Google News (AI), kind: rss, lang: en, category: yapay_zeka, weight: 10, url: "https://news.google.com/rss/search?q=Anthropic+OR+OpenAI+OR+%22Google+Gemini%22+OR+%22Microsoft+Copilot%22+when:1d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: The Verge AI, kind: rss, lang: en, category: yapay_zeka, weight: 12, url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"}
+  - {name: TechCrunch AI, kind: rss, lang: en, category: yapay_zeka, weight: 12, url: "https://techcrunch.com/category/artificial-intelligence/feed/"}
+  - {name: The Guardian AI, kind: rss, lang: en, category: yapay_zeka, weight: 10, url: "https://www.theguardian.com/technology/artificialintelligenceai/rss"}
+  - {name: Ars Technica, kind: rss, lang: en, category: teknoloji, weight: 10, url: "https://feeds.arstechnica.com/arstechnica/index"}
+  - {name: Hacker News, kind: rss, lang: en, category: teknoloji, weight: 8, url: "https://hnrss.org/frontpage?points=300"}
+  - {name: Webtekno, kind: rss, lang: tr, category: teknoloji, weight: 8, url: "https://webtekno.com/rss.xml"}
+  - {name: ShiftDelete, kind: rss, lang: tr, category: teknoloji, weight: 6, url: "https://shiftdelete.net/feed"}
+
+  # ---------------- Ekonomi ----------------
+  - {name: Bloomberg HT, kind: rss, lang: tr, category: ekonomi_tr, weight: 16, url: "https://www.bloomberght.com/rss"}
+  - {name: Anadolu Ajansı Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 14, url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"}
+  - {name: TRT Haber Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 12, url: "https://www.trthaber.com/ekonomi_articles.rss"}
+  - {name: Dünya, kind: rss, lang: tr, category: ekonomi_tr, weight: 12, url: "https://www.dunya.com/rss"}
+  - {name: CNBC, kind: rss, lang: en, category: ekonomi_global, weight: 12, url: "https://www.cnbc.com/id/20910258/device/rss/rss.html"}
+  - {name: BBC Business, kind: rss, lang: en, category: ekonomi_global, weight: 12, url: "https://feeds.bbci.co.uk/news/business/rss.xml"}
+
+  # ---------------- Dünya / savaş takibi ----------------
+  - {name: Anadolu Ajansı Dünya, kind: rss, lang: tr, category: dunya, weight: 14, url: "https://www.aa.com.tr/tr/rss/default?cat=dunya"}
+  - {name: NTV Dünya, kind: rss, lang: tr, category: dunya, weight: 12, url: "https://www.ntv.com.tr/dunya.rss"}
+  - {name: BBC World, kind: rss, lang: en, category: dunya, weight: 14, url: "https://feeds.bbci.co.uk/news/world/rss.xml"}
+  - {name: Al Jazeera, kind: rss, lang: en, category: dunya, weight: 12, url: "https://www.aljazeera.com/xml/rss/all.xml"}
+  - {name: The Guardian Ukrayna, kind: rss, lang: en, category: savas, weight: 12, url: "https://www.theguardian.com/world/ukraine/rss"}
+  - {name: The Guardian Orta Doğu, kind: rss, lang: en, category: dunya, weight: 12, url: "https://www.theguardian.com/world/middleeast/rss"}
+  - {name: Kyiv Independent, kind: rss, lang: en, category: savas, weight: 12, url: "https://kyivindependent.com/news-archive/rss/"}
+  - {name: Daily Sabah, kind: rss, lang: en, category: turkiye, weight: 8, url: "https://www.dailysabah.com/rss/turkiye"}
