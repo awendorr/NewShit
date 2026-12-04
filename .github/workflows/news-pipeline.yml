@@ -37,9 +37,11 @@ jobs:
         run: python -m pytest -q tests
 
       - name: Önceki çeviri önbelleğini al
+        env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
         run: |
           mkdir -p out
-          if git fetch --depth=1 origin data 2>/dev/null; then
+          if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
             git archive FETCH_HEAD state 2>/dev/null | tar -x -C out || true
           fi
 
@@ -63,7 +65,7 @@ jobs:
           git add -A
           git commit -qm "feed: $(date -u +%Y-%m-%dT%H:%MZ)"
           # Tek commit'lik dal: repo büyümesin
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:$TARGET"
 
       - uses: actions/upload-artifact@v4
         with:
