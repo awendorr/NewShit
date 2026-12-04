@@ -1,0 +1,9 @@
+name: probe
+on: { push: { branches: [claude/source-probe] }, workflow_dispatch: {} }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install feedparser httpx
+      - run: python probe/probe.py probe/urls.txt
