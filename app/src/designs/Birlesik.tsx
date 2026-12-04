@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  ArrowLeft, ArrowUpRight, Bell, BookmarkSimple, ChatsCircle, Checks, Cpu, Flag, GlobeHemisphereEast, Lightning,
-  MagnifyingGlass, MapPin, Palette, PlayCircle, PushPin, ShareFat, SquaresFour, Translate, X,
+  ArrowClockwise, ArrowLeft, ArrowUpRight, Bell, BookmarkSimple, ChatsCircle, Checks, Cpu, Flag, GlobeHemisphereEast, Lightning,
+  MagnifyingGlass, MapPin, Palette, PlayCircle, PushPin, ShareFat, SquaresFour, Translate, WifiSlash, X,
 } from '@phosphor-icons/react'
+import { fromLang, timeAgo } from '../data/mock'
 import {
-  ARTICLES, CONFLICTS, CONFLICT_EVENTS, MARKETS, byCategory, byPriority, fakeBody, fromLang, getArticle, timeAgo,
-} from '../data/mock'
-import { CATEGORIES, type Article, type CategoryId } from '../data/types'
+  byPriority, cleanTitle, conflictsOf, findArticle, formatQuote, inCategory, newestFirst, overviewOf, refresh, useLive, type LiveState,
+} from '../data/live'
+import { CATEGORIES, type Article, type CategoryId, type Feed } from '../data/types'
 import { WarMap } from '../components/WarMap'
 import { SuperLigTile } from '../components/SuperLigTile'
 import { LogoHorizontal } from '../components/Logo'
@@ -70,16 +71,19 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
     writeStore('newshit.accent', hex)
   }
   const tab: Screen = screen === 'channel' ? 'channels' : screen
-  const showDock = screen !== 'detail' && screen !== 'channel'
+  const live = useLive()
+  const f = live.feed
+  const showDock = !!f && screen !== 'detail' && screen !== 'channel'
 
   return (
     <div className="relative h-full overflow-hidden font-sans" style={themeVars(theme)}>
-      {screen === 'home' && <Pano go={go} theme={theme} openThemes={() => setPicker(true)} />}
-      {screen === 'feed' && <Feed go={go} />}
-      {screen === 'channels' && <Channels go={go} />}
-      {screen === 'channel' && <ChannelThread cat={(articleId as CategoryId) ?? 'savas'} go={go} />}
-      {screen === 'map' && <Cephe go={go} theme={theme} />}
-      {screen === 'detail' && <Detail id={articleId} go={go} />}
+      {!f && <Gate live={live} theme={theme} />}
+      {f && screen === 'home' && <Pano f={f} live={live} go={go} theme={theme} openThemes={() => setPicker(true)} />}
+      {f && screen === 'feed' && <FeedScreen f={f} go={go} />}
+      {f && screen === 'channels' && <Channels f={f} go={go} />}
+      {f && screen === 'channel' && <ChannelThread f={f} cat={(articleId as CategoryId) ?? 'savas'} go={go} />}
+      {f && screen === 'map' && <Cephe f={f} go={go} theme={theme} />}
+      {f && screen === 'detail' && <Detail f={f} id={articleId} go={go} />}
 
       {showDock && (
         <nav className="pb-safe absolute inset-x-0 bottom-0 z-20 flex justify-center">
@@ -112,6 +116,50 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
       <AnimatePresence>{picker && <ThemeSheet current={base} accent={accent} onAccent={setAccent} onPick={pick} onClose={() => setPicker(false)} />}</AnimatePresence>
     </div>
   )
+}
+
+/* ---------------- Yukleniyor / baglanti yok ---------------- */
+
+function Gate({ live, theme }: { live: LiveState; theme: Theme }) {
+  return (
+    <div className="grid h-full place-items-center px-10 text-center">
+      <div className="flex flex-col items-center">
+        <LogoHorizontal ink={theme.ink} accent={theme.acc} height={40} />
+        {live.status === 'error' ? (
+          <>
+            <WifiSlash size={28} className="mt-8 text-(--mute)" />
+            <p className="mt-3 text-[15px] font-medium">Haberler indirilemedi</p>
+            <p className="mt-1 text-[13px] text-(--mute)">İnternet bağlantını kontrol edip tekrar dene.</p>
+            <button onClick={() => void refresh()} className="mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold active:scale-95" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
+              <ArrowClockwise size={16} weight="bold" className={live.refreshing ? 'animate-spin' : ''} /> Tekrar dene
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="mt-8 size-6 animate-spin rounded-full border-2 border-(--line)" style={{ borderTopColor: 'var(--acc)' }} />
+            <p className="mt-3 text-[13px] text-(--mute)">Son haberler getiriliyor…</p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Uzak gorsel: yuklenemezse kategori renginde bir zemin gosterir. */
+function Img({ src, cat, className, onClick }: { src?: string; cat: CategoryId; className?: string; onClick?: () => void }) {
+  const [bad, setBad] = useState(false)
+  if (!src || bad)
+    return (
+      <div onClick={onClick} className={`${className ?? ''} grid place-items-center`} style={{ background: `linear-gradient(135deg, ${CH_COLORS[cat]}, #09090B)` }}>
+        <span className="text-[13px] font-semibold tracking-wide text-white/70 uppercase">{CATEGORIES[cat].label}</span>
+      </div>
+    )
+  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} onClick={onClick} className={className} />
+}
+
+const updatedLabel = (live: LiveState, f: Feed) => {
+  const gen = f.generated_at ? timeAgo(f.generated_at) : null
+  return live.refreshing ? 'güncelleniyor…' : gen ? (gen === 'şimdi' ? 'az önce güncellendi' : `${gen} önce güncellendi`) : ''
 }
 
 /* ---------------- Tema secici ---------------- */
@@ -195,17 +243,27 @@ function ThemeSheet({
 
 /* ---------------- Pano (Bento) ---------------- */
 
-function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; openThemes: () => void }) {
-  const lead = byPriority.find((a) => a.image_url)!
-  const martyr = byCategory('sehitler')[0]
-  const ai = [...byCategory('yapay_zeka'), ...byCategory('teknoloji')].slice(0, 3)
-  const stack = byPriority.filter((a) => a.image_url && a.id !== lead.id).slice(0, 3)
+function Pano({ f, live, go, theme, openThemes }: { f: Feed; live: LiveState; go: DesignProps['go']; theme: Theme; openThemes: () => void }) {
+  const ranked = byPriority(f)
+  const lead = ranked.find((a) => a.image_url) ?? ranked[0]
+  const martyr = inCategory(f, 'sehitler')[0]
+  const ai = newestFirst([...inCategory(f, 'yapay_zeka').slice(0, 2), ...inCategory(f, 'teknoloji').slice(0, 2)]).slice(0, 3)
+  const stack = ranked.filter((a) => a.image_url && a.id !== lead?.id).slice(0, 3)
+  const events = f.conflict_events
+  const fronts = conflictsOf(events)
+  const ov = overviewOf(events)
+  const markets = f.markets ?? []
   return (
     <div className="no-scrollbar h-full overflow-y-auto pb-28">
       <div className="pt-safe px-4">
         <header className="flex items-center gap-2 pt-3 pb-4">
-          <div className="flex-1">
-            <p className="text-[12.5px] text-(--mute)">{new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
+          <div className="min-w-0 flex-1">
+            <button onClick={() => void refresh()} className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-(--mute)">
+              {new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }).format(new Date())}
+              <span>·</span>
+              <span>{updatedLabel(live, f)}</span>
+              <ArrowClockwise size={12} className={live.refreshing ? 'animate-spin' : ''} />
+            </button>
             <h1 className="mt-1">
               <LogoHorizontal ink={theme.ink} accent={theme.acc} height={42} className="-ml-0.5 block" />
             </h1>
@@ -225,8 +283,9 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
         {/* Kanal hikaye seridi */}
         <div className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 pb-4">
           {CH_ORDER.map((c) => {
-            const n = ARTICLES.filter((a) => a.category === c).length
-            const hot = ARTICLES.some((a) => a.category === c && a.breaking)
+            const n = f.articles.filter((a) => a.category === c).length
+            const hot = f.articles.some((a) => a.category === c && a.breaking)
+            if (!n) return null
             return (
               <button key={c} onClick={() => go('channel', c)} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5 active:scale-95">
                 <span className="relative rounded-full p-[2.5px]" style={{ background: hot ? 'var(--acc)' : 'var(--line)' }}>
@@ -244,9 +303,9 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <button onClick={() => go('detail', lead.id)} className={`${tile} rise col-span-2 overflow-hidden text-left`}>
+          {lead && <button onClick={() => go('detail', lead.id)} className={`${tile} rise col-span-2 overflow-hidden text-left`}>
             <div className="relative">
-              <img src={lead.image_url} alt="" className="aspect-[16/9] w-full object-cover" />
+              <Img src={lead.image_url} cat={lead.category} className="aspect-[16/9] w-full object-cover" />
               <div className="absolute top-3 left-3 flex gap-1.5">
                 {lead.breaking && (
                   <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
@@ -257,12 +316,12 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
               </div>
             </div>
             <div className="p-4">
-              <h2 className="text-[19px] leading-snug font-semibold tracking-tight">{lead.title}</h2>
+              <h2 className="text-[19px] leading-snug font-semibold tracking-tight">{cleanTitle(lead.title)}</h2>
               <p className="mt-1.5 text-[12px] text-(--mute)">
                 {lead.source.name} · {timeAgo(lead.published_at)} {lead.translated && <span>· {lead.lang_original.toUpperCase()} → TR</span>}
               </p>
             </div>
-          </button>
+          </button>}
 
           <button onClick={() => go('map')} className={`${tile} rise row-span-2 overflow-hidden text-left`} style={{ ['--i' as string]: 1 }}>
             <div className="flex items-center justify-between px-4 pt-4">
@@ -271,23 +330,29 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
                 <span className="breathe size-1.5 rounded-full" style={{ background: 'var(--acc)' }} /> Canlı
               </span>
             </div>
-            <WarMap center={[36, 39]} span={40} events={CONFLICT_EVENTS} theme={theme.map} width={200} height={220} showLabels={false} showFront={false} className="mt-1 block w-full" />
+            <WarMap center={ov.center} span={ov.span} events={events} theme={theme.map} width={200} height={220} showLabels={false} showFront={false} className="mt-1 block w-full" />
             <div className="px-4 pb-4">
-              <p className="font-mono text-[26px] leading-none font-medium tabular-nums">{CONFLICT_EVENTS.length}</p>
-              <p className="mt-1 text-[11.5px] text-(--mute)">olay, {CONFLICTS.length} bölge</p>
+              <p className="font-mono text-[26px] leading-none font-medium tabular-nums">{events.length}</p>
+              <p className="mt-1 text-[11.5px] text-(--mute)">olay, {fronts.length} bölge</p>
             </div>
           </button>
 
           <div className={`${tile} rise p-4`} style={{ ['--i' as string]: 2 }}>
             <p className="text-[12px] font-medium text-(--mute)">Piyasa</p>
-            <ul className="mt-2 space-y-1.5">
-              {MARKETS.slice(0, 4).map((m) => (
-                <li key={m.sym} className="flex items-baseline justify-between text-[12px]">
-                  <span className="text-(--mute)">{m.sym}</span>
-                  <span className="font-mono tabular-nums" style={{ color: m.chg >= 0 ? (theme.dark ? '#4ADE80' : '#15803D') : theme.dark ? '#F87171' : '#B91C1C' }}>
-                    {m.chg >= 0 ? '+' : ''}
-                    {m.chg.toFixed(2)}
+            <ul className="mt-2 space-y-2">
+              {markets.length === 0 && <li className="text-[12px] text-(--mute)">Veri yok</li>}
+              {markets.slice(0, 4).map((m) => (
+                <li key={m.symbol} className="text-[12px] leading-tight">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-(--mute)">{m.symbol.replace('/TRY', '')}</span>
+                    <span className="font-mono font-medium tabular-nums">{formatQuote(m)}</span>
                   </span>
+                  {m.change_pct != null && (
+                    <span className="block text-right font-mono text-[10.5px] tabular-nums" style={{ color: m.change_pct >= 0 ? (theme.dark ? '#4ADE80' : '#15803D') : theme.dark ? '#F87171' : '#B91C1C' }}>
+                      {m.change_pct >= 0 ? '+' : ''}
+                      {m.change_pct.toFixed(2)}%
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -297,21 +362,21 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
             <button onClick={() => go('detail', martyr.id)} className="rise rounded-[1.6rem] p-4 text-left" style={{ ['--i' as string]: 3, background: 'var(--ink)', color: 'var(--bg)' }}>
               <Flag size={18} weight="fill" style={{ color: 'var(--acc)' }} />
               <p className="mt-2 text-[12px] font-medium opacity-60">Şehitlerimiz</p>
-              <p className="mt-1 line-clamp-3 text-[13px] leading-snug">{martyr.title}</p>
+              <p className="mt-1 line-clamp-3 text-[13px] leading-snug">{cleanTitle(martyr.title)}</p>
             </button>
           )}
 
           {/* Akis'a gecis karti */}
           <button onClick={() => go('feed')} className="rise relative col-span-2 h-40 overflow-hidden rounded-[1.6rem] text-left text-white" style={{ ['--i' as string]: 4 }}>
             {stack.map((a, i) => (
-              <img key={a.id} src={a.image_url} alt="" className="absolute top-0 h-full w-[62%] rounded-[1.2rem] object-cover shadow-xl" style={{ left: `${i * 19}%`, transform: `rotate(${(i - 1) * 3}deg) scale(${0.86 + i * 0.07})`, zIndex: i }} />
+              <img key={a.id} src={a.image_url} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="absolute top-0 h-full w-[62%] rounded-[1.2rem] object-cover shadow-xl" style={{ left: `${i * 19}%`, transform: `rotate(${(i - 1) * 3}deg) scale(${0.86 + i * 0.07})`, zIndex: i }} />
             ))}
             <div className="absolute inset-0 z-10 bg-gradient-to-r from-transparent via-black/30 to-black/80" />
             <div className="absolute right-4 bottom-4 z-10 text-right">
               <p className="text-[12px] text-white/70">Kaydırarak oku</p>
               <p className="text-[20px] font-semibold tracking-tight">Akış</p>
               <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
-                <PlayCircle size={13} weight="fill" /> {byPriority.filter((a) => a.image_url).length} haber
+                <PlayCircle size={13} weight="fill" /> {f.articles.filter((a) => a.image_url).length} haber
               </p>
             </div>
           </button>
@@ -327,8 +392,8 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
             <ul className="mt-2 divide-y divide-(--line)">
               {ai.map((a) => (
                 <li key={a.id} onClick={() => go('detail', a.id)} className="flex items-start gap-3 py-2.5">
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-(--surface2) text-[10px] font-semibold">{a.tags[0].slice(0, 2)}</span>
-                  <span className="flex-1 text-[13.5px] leading-snug">{a.title}</span>
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-(--surface2) text-[10px] font-semibold uppercase">{(a.tags[0] ?? a.source.name).slice(0, 2)}</span>
+                  <span className="flex-1 text-[13.5px] leading-snug">{cleanTitle(a.title)}</span>
                   <ArrowUpRight size={14} className="mt-1 text-(--mute)" />
                 </li>
               ))}
@@ -350,7 +415,7 @@ function IconBtn({ children, label, onClick }: { children: ReactNode; label: str
 
 /* ---------------- Akis (tam ekran kartlar) ---------------- */
 
-function Feed({ go }: Pick<DesignProps, 'go'>) {
+function FeedScreen({ f, go }: { f: Feed; go: DesignProps['go'] }) {
   const [tab, setTab] = useState<'all' | CategoryId>('all')
   const tabs: { k: 'all' | CategoryId; l: string }[] = [
     { k: 'all', l: 'Senin için' },
@@ -359,7 +424,7 @@ function Feed({ go }: Pick<DesignProps, 'go'>) {
     { k: 'superlig', l: 'Spor' },
     { k: 'yapay_zeka', l: 'YZ' },
   ]
-  const items = byPriority.filter((a) => a.image_url && (tab === 'all' || a.category === tab))
+  const items = byPriority(f).filter((a) => a.image_url && (tab === 'all' || a.category === tab)).slice(0, 80)
   return (
     <div className="absolute inset-0 bg-zinc-950 text-white">
       <header className="pt-safe pointer-events-none absolute inset-x-0 top-0 z-10 px-4">
@@ -389,7 +454,7 @@ function FeedCard({ a, index, total, go }: { a: Article; index: number; total: n
   const cur = Math.min(index, dots - 1)
   return (
     <section className="relative h-full snap-start overflow-hidden">
-      <img src={a.image_url} alt="" className="absolute inset-0 size-full object-cover" />
+      <Img src={a.image_url} cat={a.category} className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/90" />
       <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 flex-col gap-1">
         {Array.from({ length: dots }).map((_, i) => (
@@ -400,7 +465,7 @@ function FeedCard({ a, index, total, go }: { a: Article; index: number; total: n
         <Rail onClick={() => setSaved((s) => !s)} label={saved ? 'Kaydedildi' : 'Kaydet'}>
           <BookmarkSimple size={24} weight={saved ? 'fill' : 'regular'} style={{ color: saved ? 'var(--acc)' : undefined }} />
         </Rail>
-        <Rail label="Paylaş">
+        <Rail label="Paylaş" onClick={() => share(a)}>
           <ShareFat size={24} />
         </Rail>
         <Rail onClick={() => go('channel', a.category)} label="Kanal">
@@ -432,10 +497,10 @@ function FeedCard({ a, index, total, go }: { a: Article; index: number; total: n
             className="mt-3 text-[26px] leading-[1.12] font-semibold tracking-tight"
             onClick={() => go('detail', a.id)}
           >
-            {orig && a.title_original ? a.title_original : a.title}
+            {orig && a.title_original ? a.title_original : cleanTitle(a.title)}
           </motion.h2>
         </AnimatePresence>
-        <p className="mt-2 line-clamp-3 max-w-[40ch] text-[14px] leading-relaxed text-white/75">{a.summary}</p>
+        {a.summary && <p className="mt-2 line-clamp-3 max-w-[40ch] text-[14px] leading-relaxed text-white/75">{orig && a.summary_original ? a.summary_original : a.summary}</p>}
         <div className="mt-3 flex items-center gap-2 text-[12px] text-white/60">
           <span className="grid size-6 place-items-center rounded-full bg-white/15 text-[10px] font-semibold text-white">{a.source.name.slice(0, 2).toUpperCase()}</span>
           <span className="font-medium text-white/85">{a.source.name}</span>
@@ -457,14 +522,14 @@ function Rail({ children, label, onClick }: { children: ReactNode; label: string
 
 /* ---------------- Kanallar ---------------- */
 
-function Channels({ go }: Pick<DesignProps, 'go'>) {
+function Channels({ f, go }: { f: Feed; go: DesignProps['go'] }) {
   const pinned: CategoryId[] = ['sehitler', 'savas']
   return (
     <div className="no-scrollbar h-full overflow-y-auto pb-28">
       <header className="pt-safe sticky top-0 z-10 bg-(--bg) px-4 pb-2">
         <div className="flex items-center justify-between pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight">Kanallar</h1>
-          <span className="text-[12px] text-(--mute)">{ARTICLES.length} okunmamış</span>
+          <span className="text-[12px] text-(--mute)">{f.articles.length} haber</span>
         </div>
         <div className="mt-2 flex items-center gap-2 rounded-xl bg-(--surface2) px-3 py-2 text-[14px] text-(--mute)">
           <MagnifyingGlass size={16} /> Haberlerde ara
@@ -472,7 +537,7 @@ function Channels({ go }: Pick<DesignProps, 'go'>) {
       </header>
       <ul className="mx-3 overflow-hidden rounded-[1.4rem] border border-(--line) bg-(--surface)">
         {CH_ORDER.map((c, i) => {
-          const items = ARTICLES.filter((a) => a.category === c).sort((a, b) => +new Date(b.published_at) - +new Date(a.published_at))
+          const items = inCategory(f, c)
           const last = items[0]
           if (!last) return null
           return (
@@ -489,7 +554,7 @@ function Channels({ go }: Pick<DesignProps, 'go'>) {
                   </span>
                   <span className="mt-0.5 flex items-center gap-2">
                     <span className="line-clamp-2 flex-1 text-[13.5px] leading-snug text-(--mute)">
-                      <span className="font-medium text-(--ink)">{last.source.name}:</span> {last.title}
+                      <span className="font-medium text-(--ink)">{last.source.name}:</span> {cleanTitle(last.title)}
                     </span>
                     <span className="grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold" style={{ background: last.breaking ? '#DC2626' : 'var(--acc)', color: last.breaking ? '#fff' : 'var(--acc-ink)' }}>
                       {items.length}
@@ -506,8 +571,8 @@ function Channels({ go }: Pick<DesignProps, 'go'>) {
   )
 }
 
-function ChannelThread({ cat, go }: { cat: CategoryId; go: DesignProps['go'] }) {
-  const items = ARTICLES.filter((x) => x.category === cat).sort((x, y) => +new Date(x.published_at) - +new Date(y.published_at))
+function ChannelThread({ f, cat, go }: { f: Feed; cat: CategoryId; go: DesignProps['go'] }) {
+  const items = inCategory(f, cat).slice(0, 40).reverse()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
@@ -532,11 +597,16 @@ function ChannelThread({ cat, go }: { cat: CategoryId; go: DesignProps['go'] }) 
         className="no-scrollbar flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-4"
         style={{ backgroundImage: 'radial-gradient(var(--line) 1px, transparent 1px)', backgroundSize: '14px 14px' }}
       >
-        <span className="mx-auto rounded-full bg-(--surface2) px-3 py-1 text-[11.5px] text-(--mute)">Bugün</span>
         {items.length === 0 && <p className="mt-10 text-center text-[13px] text-(--mute)">Bu kanalda henüz haber yok.</p>}
-        {items.map((x) => (
-          <Bubble key={x.id} a={x} onOpen={() => go('detail', x.id)} />
-        ))}
+        {items.map((x, i) => {
+          const day = dayLabel(x.published_at)
+          return (
+            <div key={x.id} className="contents">
+              {(i === 0 || dayLabel(items[i - 1].published_at) !== day) && <span className="mx-auto my-1 shrink-0 rounded-full bg-(--surface2) px-3 py-1 text-[11.5px] text-(--mute)">{day}</span>}
+              <Bubble a={x} onOpen={() => go('detail', x.id)} />
+            </div>
+          )
+        })}
       </div>
       <div className="pb-safe flex gap-2 border-t border-(--line) bg-(--surface) px-3 pt-2">
         {['Özetle', 'Akışta aç', 'Sessize al'].map((t) => (
@@ -553,13 +623,13 @@ function Bubble({ a, onOpen }: { a: Article; onOpen: () => void }) {
   const [orig, setOrig] = useState(false)
   return (
     <div className="max-w-[86%] shrink-0 self-start overflow-hidden rounded-2xl rounded-bl-md border border-(--line) bg-(--surface)">
-      {a.image_url && <img src={a.image_url} alt="" className="aspect-[16/10] w-full object-cover" onClick={onOpen} />}
+      {a.image_url && <Img src={a.image_url} cat={a.category} className="aspect-[16/10] w-full object-cover" onClick={onOpen} />}
       <div className="px-3 pt-2 pb-1.5">
         <p className="text-[12.5px] font-semibold" style={{ color: CH_COLORS[a.category] }}>
           {a.source.name}
         </p>
         <p className="mt-0.5 text-[15px] leading-snug font-semibold" onClick={onOpen}>
-          {orig && a.title_original ? a.title_original : a.title}
+          {orig && a.title_original ? a.title_original : cleanTitle(a.title)}
         </p>
         {a.summary && <p className="mt-1 text-[14px] leading-snug opacity-80">{orig && a.summary_original ? a.summary_original : a.summary}</p>}
         <div className="mt-1.5 flex items-center gap-2 text-[11px] text-(--mute)">
@@ -577,25 +647,37 @@ function Bubble({ a, onOpen }: { a: Article; onOpen: () => void }) {
 
 /* ---------------- Cephe (harita) ---------------- */
 
-function Cephe({ go, theme }: { go: DesignProps['go']; theme: Theme }) {
-  const [cid, setCid] = useState(CONFLICTS[0].id)
-  const [hours, setHours] = useState(24)
-  const c = CONFLICTS.find((x) => x.id === cid)!
-  const visible = CONFLICT_EVENTS.filter((e) => (Date.now() - new Date(e.occurred_at).getTime()) / 3.6e6 <= hours)
-  const list = visible.filter((e) => e.conflict_id === cid)
+const MAX_HOURS = 72
+function Cephe({ f, go, theme }: { f: Feed; go: DesignProps['go']; theme: Theme }) {
+  const all = f.conflict_events
+  const fronts = conflictsOf(all)
+  const [cid, setCid] = useState(fronts[0]?.id)
+  const ageH = (iso: string) => (Date.now() - new Date(iso).getTime()) / 3.6e6
+  // Son 24 saatte olay yoksa araligi otomatik genislet
+  const [hours, setHours] = useState(() => (all.some((e) => ageH(e.occurred_at) <= 24) ? 24 : MAX_HOURS))
+  const c = fronts.find((x) => x.id === cid) ?? fronts[0]
+  const visible = all.filter((e) => ageH(e.occurred_at) <= hours)
+  const list = newestByTime(visible.filter((e) => e.conflict_id === c?.id))
+  if (!c)
+    return (
+      <div className="pt-safe px-4">
+        <h1 className="pt-3 text-[26px] font-semibold tracking-tight">Savaş takibi</h1>
+        <p className={`${tile} mt-6 p-6 text-center text-[13px] text-(--mute)`}>Şu an haritaya işlenecek bir olay yok.</p>
+      </div>
+    )
   return (
     <div className="no-scrollbar h-full overflow-y-auto pb-28">
       <div className="pt-safe px-4">
         <h1 className="pt-3 text-[26px] font-semibold tracking-tight">Savaş takibi</h1>
         <div className="no-scrollbar mt-3 -mx-4 flex gap-2 overflow-x-auto px-4">
-          {CONFLICTS.map((x) => (
+          {fronts.map((x) => (
             <button
               key={x.id}
               onClick={() => setCid(x.id)}
               className="shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] active:scale-95"
               style={x.id === cid ? { background: 'var(--acc)', color: 'var(--acc-ink)', borderColor: 'var(--acc)' } : { background: 'var(--surface)', borderColor: 'var(--line)' }}
             >
-              {x.name}
+              {x.name} <span className="opacity-60">{x.count}</span>
             </button>
           ))}
         </div>
@@ -606,7 +688,7 @@ function Cephe({ go, theme }: { go: DesignProps['go']; theme: Theme }) {
               <span className="font-medium">Zaman aralığı</span>
               <span className="font-mono text-(--mute) tabular-nums">son {hours} saat</span>
             </div>
-            <input type="range" min={1} max={24} value={hours} onChange={(e) => setHours(+e.target.value)} className="mt-2 w-full" style={{ accentColor: theme.acc }} />
+            <input type="range" min={1} max={MAX_HOURS} value={hours} onChange={(e) => setHours(+e.target.value)} className="mt-2 w-full" style={{ accentColor: theme.acc }} />
           </div>
         </div>
         <div className="no-scrollbar mt-4 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
@@ -615,7 +697,7 @@ function Cephe({ go, theme }: { go: DesignProps['go']; theme: Theme }) {
             <button key={e.id} onClick={() => e.article_id && go('detail', e.article_id)} className={`${tile} w-[78%] shrink-0 snap-start p-4 text-left`}>
               <div className="flex items-center gap-2 text-[11.5px] text-(--mute)">
                 <MapPin size={14} weight="fill" style={{ color: theme.map.marker[e.severity - 1] }} />
-                {e.place} · {timeAgo(e.occurred_at)} önce
+                {e.place} · {timeAgo(e.occurred_at)} önce · {EVENT_LABEL[e.type] ?? e.type}
               </div>
               <p className="mt-1.5 text-[16px] leading-snug font-medium">{e.title}</p>
               {e.article_id && (
@@ -633,20 +715,32 @@ function Cephe({ go, theme }: { go: DesignProps['go']; theme: Theme }) {
 
 /* ---------------- Detay ---------------- */
 
-function Detail({ id, go }: { id?: string; go: DesignProps['go'] }) {
-  const a = getArticle(id)
-  const related = ARTICLES.filter((x) => x.category === a.category && x.id !== a.id).slice(0, 2)
+function Detail({ f, id, go }: { f: Feed; id?: string; go: DesignProps['go'] }) {
+  const a = findArticle(f, id)
+  if (!a)
+    return (
+      <div className="pt-safe grid h-full place-items-center px-10 text-center">
+        <div>
+          <p className="text-[15px] font-medium">Bu haber artık akışta yok.</p>
+          <button onClick={() => go('home')} className="mt-4 rounded-full px-5 py-2.5 text-[14px] font-semibold" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
+            Panoya dön
+          </button>
+        </div>
+      </div>
+    )
+  const related = inCategory(f, a.category).filter((x) => x.id !== a.id).slice(0, 4)
+  const paras = [a.summary, ...(a.body ? a.body.split(/\n{2,}/) : [])].map((p) => p.trim()).filter(Boolean)
   return (
     <div className="no-scrollbar h-full overflow-y-auto">
       <div className="relative h-[44vh]">
-        {a.image_url ? <img src={a.image_url} alt="" className="size-full object-cover" /> : <div className="size-full bg-(--surface2)" />}
+        <Img src={a.image_url} cat={a.category} className="size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 to-transparent" />
         <div className="pt-safe absolute inset-x-4 top-0 mt-2 flex justify-between text-white">
           <button onClick={() => go('home')} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Geri">
             <ArrowLeft size={20} />
           </button>
-          <button className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Kaydet">
-            <BookmarkSimple size={19} />
+          <button onClick={() => share(a)} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Paylaş">
+            <ShareFat size={19} />
           </button>
         </div>
       </div>
@@ -660,7 +754,7 @@ function Detail({ id, go }: { id?: string; go: DesignProps['go'] }) {
             {a.source.name} · {timeAgo(a.published_at)} önce
           </span>
         </div>
-        <h1 className="mt-2 text-[27px] leading-[1.13] font-semibold tracking-tight">{a.title}</h1>
+        <h1 className="mt-2 text-[27px] leading-[1.13] font-semibold tracking-tight">{cleanTitle(a.title)}</h1>
         {a.translated && (
           <div className={`${tile} mt-4 flex gap-3 p-4`}>
             <Translate size={20} className="shrink-0" style={{ color: 'var(--acc)' }} />
@@ -671,20 +765,26 @@ function Detail({ id, go }: { id?: string; go: DesignProps['go'] }) {
           </div>
         )}
         <div className="mt-5 space-y-4 text-[16px] leading-[1.7] opacity-90">
-          {fakeBody(a).map((p, i) => (
+          {paras.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
+          {paras.length === 0 && <p className="text-[14px] text-(--mute)">Bu haberin özeti yok. Tamamını kaynağında okuyabilirsin.</p>}
         </div>
-        <button className="mt-8 w-full rounded-full py-3.5 text-[14px] font-semibold active:scale-[0.98]" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
-          Kaynakta oku
-        </button>
+        {!!a.also_reported_by?.length && (
+          <p className="mt-5 text-[12.5px] text-(--mute)">
+            Ayrıca bildiren: <span className="text-(--ink)">{[...new Set(a.also_reported_by)].join(', ')}</span>
+          </p>
+        )}
+        <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-8 block w-full rounded-full py-3.5 text-center text-[14px] font-semibold active:scale-[0.98]" style={{ background: 'var(--acc)', color: 'var(--acc-ink)' }}>
+          Kaynakta oku · {a.source.name}
+        </a>
         {related.length > 0 && (
           <>
             <h3 className="mt-8 mb-3 text-[14px] font-semibold">Aynı kanaldan</h3>
             <div className="grid grid-cols-2 gap-3">
               {related.map((r) => (
                 <button key={r.id} onClick={() => go('detail', r.id)} className={`${tile} p-3.5 text-left text-[13px] leading-snug font-medium`}>
-                  {r.title}
+                  <span className="line-clamp-4">{cleanTitle(r.title)}</span>
                 </button>
               ))}
             </div>
@@ -693,4 +793,26 @@ function Detail({ id, go }: { id?: string; go: DesignProps['go'] }) {
       </motion.article>
     </div>
   )
+}
+
+/* ---------------- yardimcilar ---------------- */
+
+const EVENT_LABEL: Record<string, string> = { saldiri: 'saldırı', catisma: 'çatışma', hava_saldirisi: 'hava saldırısı', cephe: 'cephe', diplomasi: 'diplomasi' }
+
+function newestByTime<T extends { occurred_at: string }>(xs: T[]): T[] {
+  return [...xs].sort((a, b) => +new Date(b.occurred_at) - +new Date(a.occurred_at))
+}
+
+function dayLabel(iso: string): string {
+  const fmt = (d: Date) => d.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })
+  const d = new Date(iso)
+  if (fmt(d) === fmt(new Date())) return 'Bugün'
+  if (fmt(d) === fmt(new Date(Date.now() - 864e5))) return 'Dün'
+  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' })
+}
+
+function share(a: Article) {
+  const data = { title: cleanTitle(a.title), text: cleanTitle(a.title), url: a.url }
+  if (navigator.share) navigator.share(data).catch(() => {})
+  else navigator.clipboard?.writeText(a.url).catch(() => {})
 }
