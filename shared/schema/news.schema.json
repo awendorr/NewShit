@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/awendorr/newshit/shared/schema/news.schema.json",
+  "title": "NewShit feed",
+  "description": "Haber toplama hattinin (pipeline) urettigi, uygulamanin okudugu feed.json. TS karsiligi: app/src/data/types.ts",
+  "type": "object",
+  "required": ["generated_at", "articles", "conflict_events"],
+  "properties": {
+    "generated_at": { "type": "string", "format": "date-time" },
+    "articles": { "type": "array", "items": { "$ref": "#/$defs/Article" } },
+    "conflict_events": { "type": "array", "items": { "$ref": "#/$defs/ConflictEvent" } }
+  },
+  "$defs": {
+    "CategoryId": {
+      "enum": ["superlig", "yapay_zeka", "teknoloji", "turkiye", "siyaset", "sehitler", "ekonomi_tr", "ekonomi_global", "savas", "dunya"]
+    },
+    "Article": {
+      "type": "object",
+      "required": ["id", "title", "summary", "url", "source", "lang_original", "translated", "category", "tags", "published_at", "priority", "breaking"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "description": "Turkce baslik (gerekirse cevrilmis)" },
+        "title_original": { "type": "string" },
+        "summary": { "type": "string", "description": "Turkce ozet. Ozel isimler cevrilmez, terimlerin aslı parantez icinde: 'insansiz hava araci (drone)'" },
+        "summary_original": { "type": "string" },
+        "body": { "type": "string" },
+        "url": { "type": "string" },
+        "source": {
+          "type": "object",
+          "required": ["name", "kind"],
+          "properties": {
+            "name": { "type": "string" },
+            "kind": { "enum": ["web", "rss", "telegram", "api"] },
+            "url": { "type": "string" }
+          }
+        },
+        "lang_original": { "type": "string", "description": "ISO 639-1, ornek: en, tr, ar" },
+        "translated": { "type": "boolean" },
+        "translation_engine": { "enum": ["claude", "google_free", null] },
+        "category": { "$ref": "#/$defs/CategoryId" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "image_url": { "type": "string" },
+        "published_at": { "type": "string", "format": "date-time" },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "breaking": { "type": "boolean" },
+        "geo": {
+          "type": "object",
+          "required": ["lat", "lng", "place"],
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "place": { "type": "string" },
+            "conflict_id": { "type": "string" }
+          }
+        }
+      }
+    },
+    "ConflictEvent": {
+      "type": "object",
+      "required": ["id", "conflict_id", "type", "lat", "lng", "place", "title", "occurred_at", "severity"],
+      "properties": {
+        "id": { "type": "string" },
+        "conflict_id": { "type": "string", "description": "ornek: ukrayna-rusya, israil-gazze, kizildeniz, sudan" },
+        "type": { "enum": ["saldiri", "catisma", "hava_saldirisi", "cephe", "diplomasi"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "place": { "type": "string" },
+        "title": { "type": "string" },
+        "occurred_at": { "type": "string", "format": "date-time" },
+        "article_id": { "type": "string" },
+        "severity": { "enum": [1, 2, 3] }
+      }
+    }
+  }
+}
