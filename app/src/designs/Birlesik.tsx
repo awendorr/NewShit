@@ -11,6 +11,7 @@ import {
 import { CATEGORIES, type Article, type CategoryId } from '../data/types'
 import { WarMap } from '../components/WarMap'
 import { LogoHorizontal } from '../components/Logo'
+import { syncAppIcon } from '../native/appIcon'
 import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
 import type { DesignProps, Screen } from './types'
 
@@ -58,6 +59,7 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
   const [accent, setAccentState] = useState(initialAccent)
   const [picker, setPicker] = useState(false)
   const theme = withAccent(base, accent)
+  useEffect(() => syncAppIcon(theme.acc), [theme.acc])
   const pick = (t: Theme) => {
     setBase(t)
     writeStore('newshit.theme', t.id)
@@ -125,7 +127,7 @@ function ThemeSheet({
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
         transition={spring}
-        className="pb-safe absolute inset-x-0 bottom-0 z-40 rounded-t-[1.8rem] border-t border-(--line) bg-(--surface) px-4 pt-3"
+        className="pb-safe absolute inset-x-0 bottom-0 z-40 rounded-t-[1.8rem] border-t border-(--line) bg-(--surface) px-4 pt-3 max-h-[92%] overflow-y-auto"
       >
         <span className="mx-auto block h-1 w-10 rounded-full bg-(--line)" />
         <div className="mt-3 flex items-center justify-between">
@@ -143,19 +145,19 @@ function ThemeSheet({
               </button>
             )}
           </div>
-          <div className="mt-2.5 grid grid-cols-5 justify-items-start gap-3">
+          <div className="mt-2.5 grid grid-cols-8 justify-items-center gap-y-2.5">
             {[current.acc, ...ACCENT_PRESETS.filter((c) => c.toUpperCase() !== current.acc.toUpperCase())].map((c) => (
               <button
                 key={c}
                 onClick={() => onAccent(c.toUpperCase() === current.acc.toUpperCase() ? null : c)}
                 aria-label={`Vurgu ${c}`}
-                className="grid size-10 shrink-0 place-items-center rounded-full active:scale-90"
+                className="grid size-9 shrink-0 place-items-center rounded-full active:scale-90"
                 style={{ background: c, boxShadow: active === c.toUpperCase() ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : undefined }}
               >
                 {active === c.toUpperCase() && <Checks size={16} weight="bold" style={{ color: inkOn(c) }} />}
               </button>
             ))}
-            <label className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-(--mute) text-(--mute)" aria-label="Özel renk">
+            <label className="relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-(--mute) text-(--mute)" aria-label="Özel renk">
               <Palette size={17} />
               <input type="color" value={accent ?? current.acc} onChange={(e) => onAccent(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             </label>
