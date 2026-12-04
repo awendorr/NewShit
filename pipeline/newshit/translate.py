@@ -186,31 +186,49 @@ def add_term_parentheses(original: str, translated: str) -> str:
 
 
 class GoogleFreeTranslator:
+    """Anahtarsız Google Translate uç noktaları. İlki (dict-chrome-ex) GitHub Actions IP'lerinden
+    de çalışıyor; gtx uç noktası bulut IP'lerine sık sık 429 veriyor, yedek olarak duruyor."""
+
     name = "google_free"
-    URL = "https://translate.googleapis.com/translate_a/single"
+    ENDPOINTS = [
+        ("https://clients5.google.com/translate_a/t", {"client": "dict-chrome-ex"}),
+        ("https://translate.googleapis.com/translate_a/single", {"client": "gtx", "dt": "t"}),
+    ]
 
     def __init__(self, timeout: float = 15.0):
         self.client = httpx.Client(timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
         self.failures = 0
+        # Bir çalıştırmada çeviriye ayrılan en uzun süre; kalanlar bir sonraki çalıştırmada (önbellek sayesinde) çevrilir
+        self.deadline = time.time() + float(os.environ.get("NEWSHIT_TRANSLATE_BUDGET_S", "420"))
+
+    @staticmethod
+    def _parse(url: str, data) -> str:
+        if "translate_a/t" in url:
+            first = data[0]
+            # sl=auto olduğunda [metin, dil] döner
+            return first[0] if isinstance(first, list) else first
+        return "".join(seg[0] for seg in data[0] if seg and seg[0])
 
     def _one(self, text: str, src_lang: str) -> Optional[str]:
         if not text:
             return ""
         masked, found = mask_proper_nouns(text)
-        for attempt in range(3):
-            r = self.client.get(self.URL, params={"client": "gtx", "sl": src_lang, "tl": "tr", "dt": "t", "q": masked})
-            if r.status_code == 429:
-                time.sleep(2 * (attempt + 1))
-                continue
-            r.raise_for_status()
-            out = "".join(seg[0] for seg in r.json()[0] if seg and seg[0])
-            return add_term_parentheses(text, unmask(out, found))
+        for url, extra in self.ENDPOINTS:
+            for attempt in range(2):
+                r = self.client.get(url, params={**extra, "sl": src_lang, "tl": "tr", "q": masked})
+                if r.status_code == 429:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                if r.status_code != 200:
+                    break
+                out = self._parse(url, r.json())
+                return add_term_parentheses(text, unmask(out, found))
         return None
 
     def translate_batch(self, items: list[dict], src_lang: str) -> list[Optional[dict]]:
         out: list[Optional[dict]] = []
         for it in items:
-            if self.failures >= 5:  # engellendiysek boşuna deneme
+            if self.failures >= 5 or time.time() > self.deadline:  # engellendiysek / süre bittiyse dur
                 out.append(None)
                 continue
             try:
@@ -221,7 +239,7 @@ class GoogleFreeTranslator:
                     out.append(None)
                 else:
                     out.append({"title": t, "summary": s})
-                time.sleep(0.3)
+                time.sleep(0.15)
             except Exception as exc:  # noqa: BLE001
                 self.failures += 1
                 log.warning("Google çevirisi başarısız: %s", exc)

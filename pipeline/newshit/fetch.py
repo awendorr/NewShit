@@ -139,7 +139,8 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
         if len(text) < 20:
             continue
         first_line = re.split(r"(?<=[.!?])\s|\n", text_el.get_text("\n").strip(), maxsplit=1)[0]
-        title = clean_text(first_line, 200) or text[:200]
+        # Baştaki emoji/bayrak/şimşek işaretlerini at
+        title = re.sub(r"^[^\w\"'(]+", "", clean_text(first_line, 200) or text[:200])
         try:
             published = dateparser.parse(time_el["datetime"]).astimezone(timezone.utc)
         except (KeyError, ValueError):

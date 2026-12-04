@@ -49,7 +49,7 @@ jobs:
           # İsteğe bağlı: repo Settings > Secrets > Actions altına ANTHROPIC_API_KEY eklenirse çeviri Claude ile yapılır.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NEWSHIT_TRANSLATE_MODEL: ${{ vars.NEWSHIT_TRANSLATE_MODEL }}
-        run: python -m newshit.build --out ../out
+        run: python -u -m newshit.build --out ../out
 
       - name: data dalına yayınla
         if: github.ref == 'refs/heads/main'

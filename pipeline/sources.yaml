@@ -67,3 +67,14 @@ sources:
   - {name: The Guardian Orta Doğu, kind: rss, lang: en, category: dunya, weight: 12, url: "https://www.theguardian.com/world/middleeast/rss"}
   - {name: Kyiv Independent, kind: rss, lang: en, category: savas, weight: 12, url: "https://kyivindependent.com/news-archive/rss/"}
   - {name: Daily Sabah, kind: rss, lang: en, category: turkiye, weight: 8, url: "https://www.dailysabah.com/rss/turkiye"}
+
+  # ---------------- Telegram (herkese açık kanalların t.me/s/ önizlemesi, API anahtarı gerekmez) ----------------
+  - {name: Anadolu Ajansı (Telegram), kind: telegram, lang: tr, category: turkiye, weight: 16, url: "https://t.me/anadoluajansi"}
+  - {name: BPT, kind: telegram, lang: tr, category: turkiye, weight: 8, url: "https://t.me/bpthaber"}
+  - {name: Haberler Son Dakika, kind: telegram, lang: tr, category: turkiye, weight: 6, url: "https://t.me/haberler"}
+  - {name: Yeni Şafak (Telegram), kind: telegram, lang: tr, category: turkiye, weight: 8, url: "https://t.me/yenisafak"}
+  - {name: Ensonhaber (Telegram), kind: telegram, lang: tr, category: turkiye, weight: 6, url: "https://t.me/ensonhaber"}
+  - {name: Kyiv Independent (Telegram), kind: telegram, lang: en, category: savas, weight: 10, url: "https://t.me/kyivindependent_official"}
+  - {name: Clash Report, kind: telegram, lang: en, category: savas, weight: 8, url: "https://t.me/clashreport"}
+  - {name: War Monitor, kind: telegram, lang: en, category: savas, weight: 6, url: "https://t.me/warmonitors"}
+  - {name: Middle East Spectator, kind: telegram, lang: en, category: savas, weight: 6, url: "https://t.me/middle_east_spectator"}
