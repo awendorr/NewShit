@@ -223,7 +223,7 @@ export const ARTICLES: Article[] = [
     published_at: ago(330),
     priority: 78,
     breaking: false,
-    geo: { lat: 14.8, lng: 42.0, place: 'Hudeyde açıkları', conflict_id: 'kizildeniz' },
+    geo: { lat: 14.8, lng: 42.0, place: 'Hudeyde açıkları', conflict_id: 'yemen' },
   },
   {
     id: 'a14',
@@ -279,7 +279,7 @@ export const ARTICLES: Article[] = [
 export const CONFLICTS: Conflict[] = [
   { id: 'ukrayna-rusya', name: 'Ukrayna – Rusya', center: [34, 48.6], span: 17, status: 'aktif' },
   { id: 'israil-gazze', name: 'İsrail – Gazze', center: [34.6, 31.8], span: 6, status: 'gergin' },
-  { id: 'kizildeniz', name: 'Kızıldeniz', center: [41, 15.5], span: 14, status: 'aktif' },
+  { id: 'yemen', name: 'Yemen / Kızıldeniz', center: [41, 15.5], span: 14, status: 'aktif' },
   { id: 'sudan', name: 'Sudan', center: [29, 14.5], span: 18, status: 'aktif' },
 ]
 
@@ -292,10 +292,10 @@ export const CONFLICT_EVENTS: ConflictEvent[] = [
   { id: 'e6', conflict_id: 'israil-gazze', type: 'diplomasi', lat: 30.04, lng: 31.24, place: 'Kahire', title: 'Ateşkes müzakereleri', occurred_at: ago(140), article_id: 'a7', severity: 1 },
   { id: 'e7', conflict_id: 'israil-gazze', type: 'hava_saldirisi', lat: 31.35, lng: 34.3, place: 'Han Yunus', title: 'Hava saldırısı bildirildi', occurred_at: ago(260), severity: 3 },
   { id: 'e8', conflict_id: 'israil-gazze', type: 'catisma', lat: 33.27, lng: 35.2, place: 'Güney Lübnan', title: 'Sınırda karşılıklı atış', occurred_at: ago(450), severity: 2 },
-  { id: 'e9', conflict_id: 'kizildeniz', type: 'saldiri', lat: 14.8, lng: 42.0, place: 'Hudeyde açıkları', title: 'Ticari gemiye füze iddiası', occurred_at: ago(330), article_id: 'a13', severity: 2 },
+  { id: 'e9', conflict_id: 'yemen', type: 'saldiri', lat: 14.8, lng: 42.0, place: 'Hudeyde açıkları', title: 'Ticari gemiye füze iddiası', occurred_at: ago(330), article_id: 'a13', severity: 2 },
   { id: 'e10', conflict_id: 'sudan', type: 'catisma', lat: 13.63, lng: 25.35, place: 'El-Faşir', title: 'Kent çevresinde çatışma', occurred_at: ago(470), article_id: 'a16', severity: 3 },
   { id: 'e11', conflict_id: 'sudan', type: 'saldiri', lat: 15.5, lng: 32.56, place: 'Hartum', title: 'Topçu atışı', occurred_at: ago(700), severity: 2 },
-  { id: 'e12', conflict_id: 'turkiye-guvenlik', type: 'catisma', lat: 37.25, lng: 43.6, place: 'Pençe-Kilit', title: 'Terör örgütü ile çatışma', occurred_at: ago(95), article_id: 'a5', severity: 3 },
+  { id: 'e12', conflict_id: 'turkiye-teror', type: 'catisma', lat: 37.25, lng: 43.6, place: 'Pençe-Kilit', title: 'Terör örgütü ile çatışma', occurred_at: ago(95), article_id: 'a5', severity: 3 },
 ]
 
 export const FEED: Feed = { generated_at: ago(2), articles: ARTICLES, conflict_events: CONFLICT_EVENTS }

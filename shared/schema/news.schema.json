@@ -2,56 +2,60 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/awendorr/newshit/shared/schema/news.schema.json",
   "title": "NewShit feed",
-  "description": "Haber toplama hattinin (pipeline) urettigi, uygulamanin okudugu feed.json. TS karsiligi: app/src/data/types.ts",
+  "description": "Haber hattının ürettiği, uygulamanın okuduğu feed.json. Uygulama: https://raw.githubusercontent.com/awendorr/newshit/data/feed.json",
   "type": "object",
   "required": ["generated_at", "articles", "conflict_events"],
   "properties": {
-    "generated_at": { "type": "string", "format": "date-time" },
-    "articles": { "type": "array", "items": { "$ref": "#/$defs/Article" } },
-    "conflict_events": { "type": "array", "items": { "$ref": "#/$defs/ConflictEvent" } }
+    "schema_version": {"type": "integer", "const": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "articles": {"type": "array", "items": {"$ref": "#/$defs/Article"}},
+    "conflict_events": {"type": "array", "items": {"$ref": "#/$defs/ConflictEvent"}},
+    "markets": {"type": "array", "items": {"$ref": "#/$defs/MarketQuote"}}
   },
   "$defs": {
-    "CategoryId": {
+    "Category": {
+      "type": "string",
       "enum": ["superlig", "yapay_zeka", "teknoloji", "turkiye", "siyaset", "sehitler", "ekonomi_tr", "ekonomi_global", "savas", "dunya"]
     },
     "Article": {
       "type": "object",
       "required": ["id", "title", "summary", "url", "source", "lang_original", "translated", "category", "tags", "published_at", "priority", "breaking"],
       "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string", "description": "Turkce baslik (gerekirse cevrilmis)" },
-        "title_original": { "type": "string" },
-        "summary": { "type": "string", "description": "Turkce ozet. Ozel isimler cevrilmez, terimlerin aslı parantez icinde: 'insansiz hava araci (drone)'" },
-        "summary_original": { "type": "string" },
-        "body": { "type": "string" },
-        "url": { "type": "string" },
+        "id": {"type": "string"},
+        "title": {"type": "string", "description": "Türkçe başlık (gerekirse çevrilmiş)"},
+        "title_original": {"type": "string", "description": "Çevrildiyse orijinal başlık"},
+        "summary": {"type": "string", "description": "Türkçe özet; boş olabilir"},
+        "summary_original": {"type": "string"},
+        "body": {"type": "string"},
+        "url": {"type": "string", "format": "uri"},
         "source": {
           "type": "object",
-          "required": ["name", "kind"],
+          "required": ["name", "kind", "url"],
           "properties": {
-            "name": { "type": "string" },
-            "kind": { "enum": ["web", "rss", "telegram", "api"] },
-            "url": { "type": "string" }
+            "name": {"type": "string"},
+            "kind": {"type": "string", "enum": ["web", "rss", "telegram", "api"]},
+            "url": {"type": "string"}
           }
         },
-        "lang_original": { "type": "string", "description": "ISO 639-1, ornek: en, tr, ar" },
-        "translated": { "type": "boolean" },
-        "translation_engine": { "enum": ["claude", "google_free", null] },
-        "category": { "$ref": "#/$defs/CategoryId" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "image_url": { "type": "string" },
-        "published_at": { "type": "string", "format": "date-time" },
-        "fetched_at": { "type": "string", "format": "date-time" },
-        "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "breaking": { "type": "boolean" },
+        "lang_original": {"type": "string", "description": "ISO 639-1, ör. en, tr"},
+        "translated": {"type": "boolean"},
+        "translation_engine": {"type": "string", "enum": ["claude", "google_free"]},
+        "category": {"$ref": "#/$defs/Category"},
+        "tags": {"type": "array", "items": {"type": "string"}, "description": "ör. anthropic, openai, galatasaray, ukrayna-rusya, diger_spor"},
+        "image_url": {"type": "string"},
+        "published_at": {"type": "string", "format": "date-time"},
+        "fetched_at": {"type": "string", "format": "date-time"},
+        "priority": {"type": "integer", "minimum": 0, "maximum": 100},
+        "breaking": {"type": "boolean"},
+        "also_reported_by": {"type": "array", "items": {"type": "string"}, "description": "Aynı haberi veren diğer kaynaklar"},
         "geo": {
           "type": "object",
           "required": ["lat", "lng", "place"],
           "properties": {
-            "lat": { "type": "number" },
-            "lng": { "type": "number" },
-            "place": { "type": "string" },
-            "conflict_id": { "type": "string" }
+            "lat": {"type": "number"},
+            "lng": {"type": "number"},
+            "place": {"type": "string"},
+            "conflict_id": {"type": "string"}
           }
         }
       }
@@ -60,16 +64,27 @@
       "type": "object",
       "required": ["id", "conflict_id", "type", "lat", "lng", "place", "title", "occurred_at", "severity"],
       "properties": {
-        "id": { "type": "string" },
-        "conflict_id": { "type": "string", "description": "ornek: ukrayna-rusya, israil-gazze, kizildeniz, sudan" },
-        "type": { "enum": ["saldiri", "catisma", "hava_saldirisi", "cephe", "diplomasi"] },
-        "lat": { "type": "number" },
-        "lng": { "type": "number" },
-        "place": { "type": "string" },
-        "title": { "type": "string" },
-        "occurred_at": { "type": "string", "format": "date-time" },
-        "article_id": { "type": "string" },
-        "severity": { "enum": [1, 2, 3] }
+        "id": {"type": "string"},
+        "conflict_id": {"type": "string", "description": "ukrayna-rusya, israil-gazze, israil-lubnan, iran, yemen, suriye, sudan, turkiye-teror"},
+        "type": {"type": "string", "enum": ["saldiri", "catisma", "hava_saldirisi", "cephe", "diplomasi"]},
+        "lat": {"type": "number"},
+        "lng": {"type": "number"},
+        "place": {"type": "string"},
+        "title": {"type": "string"},
+        "occurred_at": {"type": "string", "format": "date-time"},
+        "article_id": {"type": "string"},
+        "severity": {"type": "integer", "minimum": 1, "maximum": 3}
+      }
+    },
+    "MarketQuote": {
+      "type": "object",
+      "required": ["symbol", "value", "source"],
+      "properties": {
+        "symbol": {"type": "string", "description": "USD/TRY, EUR/TRY, GBP/TRY, Gram Altın, Ons Altın"},
+        "value": {"type": "number"},
+        "change_pct": {"type": ["number", "null"]},
+        "source": {"type": "string"},
+        "as_of": {"type": ["string", "null"]}
       }
     }
   }

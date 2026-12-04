@@ -52,6 +52,8 @@ export interface Article {
   priority: number
   breaking: boolean
   geo?: Geo
+  /** Ayni haberi veren diger kaynaklar */
+  also_reported_by?: string[]
 }
 
 export type ConflictEventType = 'saldiri' | 'catisma' | 'hava_saldirisi' | 'cephe' | 'diplomasi'
@@ -79,8 +81,19 @@ export interface Conflict {
   status: 'aktif' | 'ateskes' | 'gergin'
 }
 
+export interface MarketQuote {
+  symbol: 'USD/TRY' | 'EUR/TRY' | 'GBP/TRY' | 'Gram Altın' | 'Ons Altın' | string
+  value: number
+  change_pct?: number | null
+  source: string
+  as_of?: string | null
+}
+
+/** conflict_id degerleri (pipeline): ukrayna-rusya, israil-gazze, israil-lubnan, iran, yemen, suriye, sudan, turkiye-teror */
 export interface Feed {
+  schema_version?: number
   generated_at: string
+  markets?: MarketQuote[]
   articles: Article[]
   conflict_events: ConflictEvent[]
 }
