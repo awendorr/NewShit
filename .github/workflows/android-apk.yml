@@ -32,14 +32,12 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: Android SDK (lisanslar + platform 37)
+      - name: Android SDK lisansları (Gradle eksik platformu kendisi indirir)
         working-directory: .
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --list 2>/dev/null | grep -E "^ *platforms;android-3[6-9]" | sort -u || true
-          ls "$ANDROID_HOME/platforms" || true
 
       - name: Web build
         run: |
