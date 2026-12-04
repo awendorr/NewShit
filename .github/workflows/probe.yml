@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install feedparser httpx
-      - run: python probe/probe.py probe/urls.txt
+      - run: pip install httpx beautifulsoup4
+      - run: python probe/tg.py
