@@ -304,6 +304,121 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- NEWSHIT-WIDGETS:BEGIN -->
+        <receiver
+            android:name=".widget.Widgets$SonDakika"
+            android:label="@string/ns_widget_sondakika_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_sondakika" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Manset"
+            android:label="@string/ns_widget_manset_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_manset" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Serit"
+            android:label="@string/ns_widget_serit_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_serit" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Piyasa"
+            android:label="@string/ns_widget_piyasa_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_piyasa" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Takimim"
+            android:label="@string/ns_widget_takimim_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_takimim" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Lig"
+            android:label="@string/ns_widget_lig_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_lig" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Cephe"
+            android:label="@string/ns_widget_cephe_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_cephe" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Harita"
+            android:label="@string/ns_widget_harita_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_harita" />
+        </receiver>
+        <receiver
+            android:name=".widget.Widgets$Pano"
+            android:label="@string/ns_widget_pano_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ns_widget_pano" />
+        </receiver>
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:label="NewShit widget"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".widget.RefreshJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <!-- NEWSHIT-WIDGETS:END -->
     </application>
 
     <!-- Permissions -->

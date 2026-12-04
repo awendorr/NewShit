@@ -78,9 +78,10 @@ jobs:
         if: github.ref != 'refs/heads/main' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: test-apk
+          # widget dali kendi ön sürümüne yükler, diğer test derlemelerinin üstüne yazmasın
+          tag_name: ${{ (github.head_ref || github.ref_name) == 'claude/project-thread-vnfxar' && 'widget-apk' || 'test-apk' }}
           target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
-          name: NewShit APK (test derlemesi)
+          name: ${{ (github.head_ref || github.ref_name) == 'claude/project-thread-vnfxar' && 'NewShit APK (widget testi)' || 'NewShit APK (test derlemesi)' }}
           prerelease: true
           make_latest: false
           body: "Son test derlemesi (${{ github.head_ref || github.ref_name }}). Telefona indirip kurabilirsin (Bilinmeyen kaynaklara izin ver)."
