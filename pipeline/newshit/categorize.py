@@ -22,15 +22,15 @@ RULES: dict[str, list[tuple[str, int]]] = {
     ],
     "yapay_zeka": [
         (r"anthropic|claude|openai|chatgpt|gpt-?\d|sam altman|deepmind|gemini|copilot|mistral ai|xai|grok|llama", 6),
-        (r"yapay zeka|artificial intelligence|\bai\b|\bllm\b|dil modeli|language model|agi|machine learning|makine ogrenmesi", 4),
+        (r"yapay zeka|artificial intelligence|\bai\b|\bllm\b|dil modeli|language model|agi\b|machine learning|makine ogrenmesi", 4),
     ],
     "teknoloji": [
-        (r"google|microsoft|apple|samsung|nvidia|meta|amazon|tesla|spacex|intel|amd|tsmc", 3),
-        (r"\bcip\b|chip|yazilim|software|siber|cyber|akilli telefon|smartphone|uygulama|kuantum|quantum", 2),
+        (r"google|microsoft|apple|samsung|nvidia|meta\b|amazon|tesla|spacex|intel\b|amd\b|tsmc", 3),
+        (r"cip\b|cipler|chip|yazilim|software|siber|cyber|akilli telefon|smartphone|kuantum|quantum", 2),
     ],
     "siyaset": [
         (r"tbmm|meclis|chp|ak parti|akp|mhp|dem parti|iyi parti|yeniden refah|zafer partisi", 5),
-        (r"erdogan|ozgur ozel|bahceli|imamoglu|yavas|cumhurbaskani|bakan|kabine|anayasa|muhalefet|secim|milletvekili|genel baskan", 3),
+        (r"erdogan|ozgur ozel|bahceli|imamoglu|mansur yavas|cumhurbaskani|bakan|kabine|anayasa|muhalefet|secim|milletvekili|genel baskan", 3),
     ],
     "ekonomi_tr": [
         (r"tcmb|merkez bankasi|tuik|borsa istanbul|bist|asgari ucret|mehmet simsek|hazine", 5),
@@ -84,7 +84,12 @@ TAG_RULES = {
 }
 _TAGS = {t: re.compile(rf"\b(?:{p})") for t, p in TAG_RULES.items()}
 
+# Spor kaynaklarında futbol dışı branşlar: kategori superlig kalır ama "diger_spor" etiketi alır ve önceliği düşer
+OTHER_SPORT_RE = re.compile(r"\b(?:basketbol|voleybol|hentbol|euroleague|eurocup|\bnba\b|tenis|formula 1|\bf1\b|motogp|yuzme|atletizm|gures|boks)")
+FOOTBALL_RE = re.compile(r"\b(?:futbol|super lig'?de|super lig\b|trendyol super lig)")
+
 BREAKING_RE = re.compile(r"son dakika|breaking|flas\b|flas haber|acil\b")
+_NEEDS_EVIDENCE = {"siyaset", "ekonomi_tr", "ekonomi_global", "savas", "sehitler", "yapay_zeka"}
 _AI_PRIORITY_TAGS = {"anthropic", "openai", "google", "microsoft"}
 
 
@@ -98,6 +103,7 @@ def categorize(title: str, summary: str, hint: str) -> tuple[str, list[str]]:
                 scores[cat] += w
                 if rx.search(title_f):  # başlıktaki eşleşme daha güçlü
                     scores[cat] += w * 0.5
+    content = dict(scores)
     content_superlig = scores["superlig"]
     if hint in scores:
         scores[hint] += 4
@@ -109,10 +115,15 @@ def categorize(title: str, summary: str, hint: str) -> tuple[str, list[str]]:
         best = "yapay_zeka"
     if scores[best] <= 0:
         best = hint
+    # Kaynağın kategorisi içerikle desteklenmiyorsa (ör. AA "politika" akışında bisiklet yasağı haberi)
+    # o kategoriye zorlamayalım: Türkiye mi dünya mı, içeriğe göre karar ver
+    if best == hint and hint in _NEEDS_EVIDENCE and content[hint] == 0:
+        best = "dunya" if content["dunya"] > content["turkiye"] else "turkiye"
     # Spor kaynağından gelen ama futbol/Süper Lig sinyali olmayan haber: spor'da kalır, öncelik düşer
-    if hint == "superlig" and content_superlig == 0 and best != "sehitler":
-        best = "superlig"
-        tags.append("diger_spor")
+    if hint == "superlig" and best != "sehitler":
+        if content_superlig == 0 or (OTHER_SPORT_RE.search(text) and not FOOTBALL_RE.search(title_f)):
+            best = "superlig"
+            tags.append("diger_spor")
     return best, tags
 
 

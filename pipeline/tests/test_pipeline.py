@@ -78,3 +78,22 @@ def test_dedupe_merges_same_story():
     cl = dedupe(items)
     assert len(cl) == 2
     assert sorted(len(c.items) for c in cl) == [1, 2]
+
+
+def test_prefix_false_positives():
+    assert cat.categorize("Gürbulak'ta 395 kilo metamfetamin ele geçirildi", "", "turkiye")[0] == "turkiye"
+    assert cat.categorize("Ağır kış koşulları başladı", "", "turkiye")[0] == "turkiye"
+
+
+def test_hint_needs_evidence():
+    assert cat.categorize("New York'ta elektrikli bisikletlere yasak", "ABD'de karar", "siyaset")[0] in ("dunya", "turkiye")
+
+
+def test_other_sports_tagged():
+    c, tags = cat.categorize("Basketbolda haftanın programı", "Basketbol Süper Ligi'nde 10. hafta", "superlig")
+    assert c == "superlig" and "diger_spor" in tags
+
+
+def test_non_events_skipped():
+    assert geo.to_event("a", "Ünlü oyuncu yardım teknesiyle Gazze'ye gidiyor", "", "", "t") is None
+    assert geo.to_event("a", "Hezbollah protestoları sürerken Beyrut'ta çatışmalar", "", "", "t").type == "catisma"

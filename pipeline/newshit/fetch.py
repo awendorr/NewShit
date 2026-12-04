@@ -89,6 +89,7 @@ def fetch_rss(src: dict, client: httpx.Client) -> list[RawItem]:
     is_gnews = "news.google.com" in src["url"]
     for e in feed.entries:
         title = clean_text(e.get("title"), 300)
+        title = re.sub(r"\s+By (Reuters|Investing\.com|Bloomberg|AFP|AP)$", "", title)
         if not title:
             continue
         published = _parse_date(e)
@@ -140,7 +141,9 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
             continue
         first_line = re.split(r"(?<=[.!?])\s|\n", text_el.get_text("\n").strip(), maxsplit=1)[0]
         # Baştaki emoji/bayrak/şimşek işaretlerini at
-        title = re.sub(r"^[^\w\"'(]+", "", clean_text(first_line, 200) or text[:200])
+        title = re.sub(r"^[^\w\"'(]+", "", clean_text(first_line, 200)) or re.sub(r"^[^\w\"'(]+", "", text[:200])
+        if len(title) < 15:
+            continue
         try:
             published = dateparser.parse(time_el["datetime"]).astimezone(timezone.utc)
         except (KeyError, ValueError):

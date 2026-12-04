@@ -78,7 +78,7 @@ TYPE_RULES = [
     ("hava_saldirisi", r"airstrike|air strike|hava saldiri|missile|fuze|drone|\biha\b|\bsiha\b|bomb|rocket|roket|shahed"),
     ("cephe", r"frontline|front line|cephe|advance|ilerle|captur|ele gecir|kontrol|offensive|taarruz"),
     ("catisma", r"clash|catisma|fighting|gunfire|carpisma|firefight"),
-    ("saldiri", r"attack|saldiri|strike|vurul|killed|oldu|hayatini kaybet|sehit"),
+    ("saldiri", r"attack|saldiri|strike|vurul|killed|hayatini kaybet|sehit|patlama|explosion|shelling|bombardiman"),
 ]
 _TYPE_RES = [(t, re.compile(r"\b(?:" + p + ")")) for t, p in TYPE_RULES]
 _SEVERE = re.compile(r"\b(?:dozens|scores|hundreds|massacre|katliam|onlarca|yuzlerce|mass casualt)")
@@ -94,12 +94,13 @@ def locate(text: str) -> Optional[Geo]:
     return None
 
 
-def event_type(text: str) -> str:
+def event_type(text: str) -> Optional[str]:
+    """Olay türü; askeri/diplomatik bir olay sinyali yoksa None (ör. "ünlü oyuncu Gazze'ye gidiyor")."""
     t = fold(text)
     for typ, rx in _TYPE_RES:
         if rx.search(t):
             return typ
-    return "saldiri"
+    return None
 
 
 def severity(text: str) -> int:
@@ -114,12 +115,13 @@ def severity(text: str) -> int:
 def to_event(article_id: str, title: str, summary: str, original: str, occurred_at: str) -> Optional[ConflictEvent]:
     full = f"{title} {summary} {original}"
     geo = locate(full)
-    if geo is None:
+    typ = event_type(f"{title} {original}")  # tür başlığa göre; özetler fazla genel
+    if geo is None or typ is None or not title.strip():
         return None
     return ConflictEvent(
         id=make_id("evt", article_id),
         conflict_id=geo.conflict_id or "diger",
-        type=event_type(full),
+        type=typ,
         lat=geo.lat,
         lng=geo.lng,
         place=geo.place,
