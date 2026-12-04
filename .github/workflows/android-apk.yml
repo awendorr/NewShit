@@ -38,7 +38,8 @@ jobs:
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-37" "platform-tools" > /dev/null
+          "$SDKM" --list 2>/dev/null | grep -E "^ *platforms;android-3[6-9]" | sort -u || true
+          ls "$ANDROID_HOME/platforms" || true
 
       - name: Web build
         run: |
