@@ -38,8 +38,9 @@ public final class WidgetData {
         "https://raw.githubusercontent.com/awendorr/newshit/data/feed.json",
         "https://raw.githubusercontent.com/awendorr/newshit/data-preview/feed.json",
     };
-    static final String SPORTSDB = "https://www.thesportsdb.com/api/v1/json/123/";
-    static final String SUPERLIG_ID = "4339";
+    /** ESPN'in herkese acik (anahtarsiz) Super Lig uclari; canli dakika da veriyor. */
+    static final String ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/";
+    static final String ESPN_STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings";
 
     static final String PREFS = "newshit.widget";
     static final int DEFAULT_ACCENT = 0xFFA0682D;
@@ -75,10 +76,11 @@ public final class WidgetData {
     }
 
     public static final class Match {
-        String home, away, status;
+        String home, away, state, clock;
         Integer hs, as;
         long time;
-        boolean finished() { return hs != null && as != null; }
+        boolean finished() { return "post".equals(state) && hs != null && as != null; }
+        boolean live() { return "in".equals(state); }
     }
 
     public static final class Football {
@@ -179,6 +181,7 @@ public final class WidgetData {
         }
     }
 
+    /** widget_football.json: ESPN'den donusturulmus sade bicim (bkz. refreshFootball) */
     private static void parseFootball(Football fb, JSONObject o) {
         fb.fetched = o.optLong("_fetched");
         JSONArray t = o.optJSONArray("table");
@@ -187,35 +190,34 @@ public final class WidgetData {
                 JSONObject r = t.optJSONObject(i);
                 if (r == null) continue;
                 TeamRow x = new TeamRow();
-                x.id = r.optString("idTeam");
-                x.name = r.optString("strTeam");
-                x.rank = parseInt(r.optString("intRank"), i + 1);
-                x.points = parseInt(r.optString("intPoints"), 0);
-                x.played = parseInt(r.optString("intPlayed"), 0);
+                x.id = r.optString("id");
+                x.name = r.optString("name");
+                x.rank = r.optInt("rank", i + 1);
+                x.points = r.optInt("points");
+                x.played = r.optInt("played");
                 fb.table.add(x);
             }
             Collections.sort(fb.table, (a, b) -> Integer.compare(a.rank, b.rank));
         }
-        fb.past = matches(o.optJSONArray("past"));
-        fb.next = matches(o.optJSONArray("next"));
+        for (Match m : matches(o.optJSONArray("events"))) {
+            if (m.finished()) fb.past.add(m);
+            else if (!"post".equals(m.state)) fb.next.add(m);
+        }
         Collections.sort(fb.past, (a, b) -> Long.compare(b.time, a.time));
         Collections.sort(fb.next, (a, b) -> Long.compare(a.time, b.time));
-        JSONObject tl = o.optJSONObject("teamLast");
-        if (tl != null) {
-            for (java.util.Iterator<String> it = tl.keys(); it.hasNext(); ) {
+        JSONObject te = o.optJSONObject("teamEvents");
+        if (te != null) {
+            for (java.util.Iterator<String> it = te.keys(); it.hasNext(); ) {
                 String k = it.next();
-                List<Match> l = matches(tl.optJSONArray(k));
-                Collections.sort(l, (a, b) -> Long.compare(b.time, a.time));
-                fb.teamLast.put(k, l);
-            }
-        }
-        JSONObject tn = o.optJSONObject("teamNext");
-        if (tn != null) {
-            for (java.util.Iterator<String> it = tn.keys(); it.hasNext(); ) {
-                String k = it.next();
-                List<Match> l = matches(tn.optJSONArray(k));
-                Collections.sort(l, (a, b) -> Long.compare(a.time, b.time));
-                fb.teamNext.put(k, l);
+                List<Match> last = new ArrayList<>(), next = new ArrayList<>();
+                for (Match m : matches(te.optJSONArray(k))) {
+                    if (m.finished()) last.add(m);
+                    else if (!"post".equals(m.state)) next.add(m);
+                }
+                Collections.sort(last, (a, b) -> Long.compare(b.time, a.time));
+                Collections.sort(next, (a, b) -> Long.compare(a.time, b.time));
+                fb.teamLast.put(k, last);
+                fb.teamNext.put(k, next);
             }
         }
     }
@@ -227,18 +229,49 @@ public final class WidgetData {
             JSONObject e = a.optJSONObject(i);
             if (e == null) continue;
             Match m = new Match();
-            m.home = e.optString("strHomeTeam");
-            m.away = e.optString("strAwayTeam");
-            m.status = e.optString("strStatus");
-            m.hs = optInteger(e, "intHomeScore");
-            m.as = optInteger(e, "intAwayScore");
-            String ts = e.optString("strTimestamp");
-            m.time = !ts.isEmpty() && !"null".equals(ts) ? parseTime(ts.endsWith("Z") || ts.contains("+") ? ts : ts + "Z") : 0;
-            if (m.time == 0) {
-                String d = e.optString("dateEvent"), tm = e.optString("strTime");
-                if (!d.isEmpty()) m.time = parseTime(d + "T" + (tm.isEmpty() || "null".equals(tm) ? "00:00:00" : tm) + "Z");
-            }
+            m.home = e.optString("home");
+            m.away = e.optString("away");
+            m.state = e.optString("state");
+            m.clock = e.optString("clock");
+            m.time = e.optLong("time");
+            if (e.has("hs") && !e.isNull("hs")) m.hs = e.optInt("hs");
+            if (e.has("as") && !e.isNull("as")) m.as = e.optInt("as");
             if (!m.home.isEmpty()) out.add(m);
+        }
+        return out;
+    }
+
+    /** ESPN olayini sade bicime cevirir (scoreboard ve takim fiksturu ayni yapida) */
+    private static JSONObject espnEvent(JSONObject e) throws Exception {
+        JSONArray comps = e.optJSONArray("competitions");
+        JSONObject c = comps != null ? comps.optJSONObject(0) : null;
+        if (c == null) return null;
+        JSONObject st = c.optJSONObject("status");
+        if (st == null) st = e.optJSONObject("status");
+        JSONObject type = st != null ? st.optJSONObject("type") : null;
+        String state = type != null ? type.optString("state") : "";
+        JSONObject out = new JSONObject();
+        out.put("id", e.optString("id"));
+        out.put("time", parseTime(e.optString("date")));
+        out.put("state", state);
+        String clock = st != null ? st.optString("displayClock") : "";
+        if ("in".equals(state) && type != null && "STATUS_HALFTIME".equals(type.optString("name"))) clock = "İY";
+        out.put("clock", clock);
+        JSONArray cs = c.optJSONArray("competitors");
+        if (cs == null) return null;
+        for (int i = 0; i < cs.length(); i++) {
+            JSONObject t = cs.optJSONObject(i);
+            if (t == null) continue;
+            boolean home = "home".equals(t.optString("homeAway"));
+            JSONObject team = t.optJSONObject("team");
+            out.put(home ? "home" : "away", team != null ? team.optString("displayName") : "");
+            if (!"pre".equals(state)) {
+                Object sc = t.opt("score");
+                String v = sc instanceof JSONObject ? ((JSONObject) sc).optString("displayValue") : sc != null ? String.valueOf(sc) : "";
+                try {
+                    out.put(home ? "hs" : "as", Integer.parseInt(v.trim()));
+                } catch (Exception ignored) {}
+            }
         }
         return out;
     }
@@ -264,47 +297,100 @@ public final class WidgetData {
 
     static void refreshFootball(Context ctx, Set<String> teams, boolean force) {
         File f = new File(ctx.getFilesDir(), "widget_football.json");
-        if (!force && f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 60_000L) {
-            // takim listesi degismediyse bekle
+        if (!force && f.exists()) {
             try {
                 JSONObject old = new JSONObject(readFile(f));
-                JSONObject tl = old.optJSONObject("teamLast");
+                JSONObject te = old.optJSONObject("teamEvents");
                 boolean all = true;
-                for (String t : teams) if (tl == null || !tl.has(t)) all = false;
-                if (all) return;
+                for (String t : teams) if (te == null || !te.has(t)) all = false;
+                // mac saatlerinde 5 dk, diger zamanlarda 25 dk bekle
+                long ttl = matchTime(old.optJSONArray("events")) ? 5 * 60_000L : 25 * 60_000L;
+                if (all && System.currentTimeMillis() - f.lastModified() < ttl) return;
             } catch (Exception ignored) {}
         }
-        JSONObject out = new JSONObject();
         try {
+            JSONObject out = new JSONObject();
             out.put("_fetched", System.currentTimeMillis());
-            JSONObject t = getJson(SPORTSDB + "lookuptable.php?l=" + SUPERLIG_ID + "&s=" + season());
-            if (t != null && t.optJSONArray("table") != null) out.put("table", t.optJSONArray("table"));
-            JSONObject p = getJson(SPORTSDB + "eventspastleague.php?id=" + SUPERLIG_ID);
-            if (p != null && p.optJSONArray("events") != null) out.put("past", p.optJSONArray("events"));
-            JSONObject n = getJson(SPORTSDB + "eventsnextleague.php?id=" + SUPERLIG_ID);
-            if (n != null && n.optJSONArray("events") != null) out.put("next", n.optJSONArray("events"));
-            JSONObject tl = new JSONObject(), tn = new JSONObject();
-            JSONArray table = out.optJSONArray("table");
-            for (String team : teams) {
-                String id = null;
-                if (table != null) {
-                    for (int i = 0; i < table.length(); i++) {
-                        JSONObject r = table.optJSONObject(i);
-                        if (r != null && Teams.same(r.optString("strTeam"), team)) id = r.optString("idTeam");
+            JSONArray table = new JSONArray();
+            JSONObject st = getJson(ESPN_STANDINGS);
+            JSONArray children = st != null ? st.optJSONArray("children") : null;
+            JSONObject group = children != null ? children.optJSONObject(0) : null;
+            JSONObject stand = group != null ? group.optJSONObject("standings") : null;
+            JSONArray entries = stand != null ? stand.optJSONArray("entries") : null;
+            if (entries != null) {
+                for (int i = 0; i < entries.length(); i++) {
+                    JSONObject en = entries.optJSONObject(i);
+                    JSONObject team = en != null ? en.optJSONObject("team") : null;
+                    if (team == null) continue;
+                    JSONObject r = new JSONObject();
+                    r.put("id", team.optString("id"));
+                    r.put("name", team.optString("displayName"));
+                    JSONArray stats = en.optJSONArray("stats");
+                    for (int k = 0; stats != null && k < stats.length(); k++) {
+                        JSONObject x = stats.optJSONObject(k);
+                        if (x == null) continue;
+                        String n = x.optString("name");
+                        if ("rank".equals(n)) r.put("rank", (int) x.optDouble("value", i + 1));
+                        if ("points".equals(n)) r.put("points", (int) x.optDouble("value", 0));
+                        if ("gamesPlayed".equals(n)) r.put("played", (int) x.optDouble("value", 0));
                     }
+                    if (!r.has("rank")) r.put("rank", i + 1);
+                    table.put(r);
+                }
+            }
+            out.put("table", table);
+            // hafta: bugun ve +-3 gun (ESPN tarih araligini kabul etmiyor, gun gun)
+            JSONArray events = new JSONArray();
+            Set<String> seen = new HashSet<>();
+            SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", Locale.US);
+            day.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
+            for (int d = -3; d <= 3; d++) {
+                String q = d == 0 ? ESPN + "scoreboard" : ESPN + "scoreboard?dates=" + day.format(System.currentTimeMillis() + d * 86_400_000L);
+                JSONObject sb = getJson(q);
+                JSONArray evs = sb != null ? sb.optJSONArray("events") : null;
+                for (int i = 0; evs != null && i < evs.length(); i++) {
+                    JSONObject e = espnEvent(evs.optJSONObject(i));
+                    if (e != null && seen.add(e.optString("id"))) events.put(e);
+                }
+            }
+            out.put("events", events);
+            JSONObject teamEvents = new JSONObject();
+            for (String want : teams) {
+                String id = null;
+                for (int i = 0; i < table.length(); i++) {
+                    JSONObject r = table.optJSONObject(i);
+                    if (r != null && Teams.same(r.optString("name"), want)) id = r.optString("id");
                 }
                 if (id == null || id.isEmpty()) continue;
-                JSONObject l = getJson(SPORTSDB + "eventslast.php?id=" + id);
-                if (l != null && l.optJSONArray("results") != null) tl.put(team, l.optJSONArray("results"));
-                JSONObject nx = getJson(SPORTSDB + "eventsnext.php?id=" + id);
-                if (nx != null && nx.optJSONArray("events") != null) tn.put(team, nx.optJSONArray("events"));
+                JSONArray tev = new JSONArray();
+                Set<String> tseen = new HashSet<>();
+                for (String suffix : new String[] {"/schedule", "/schedule?fixture=true"}) {
+                    JSONObject sc = getJson(ESPN + "teams/" + id + suffix);
+                    JSONArray evs = sc != null ? sc.optJSONArray("events") : null;
+                    for (int i = 0; evs != null && i < evs.length(); i++) {
+                        JSONObject e = espnEvent(evs.optJSONObject(i));
+                        if (e != null && tseen.add(e.optString("id"))) tev.put(e);
+                    }
+                }
+                teamEvents.put(want, tev);
             }
-            out.put("teamLast", tl);
-            out.put("teamNext", tn);
-            if (out.has("table") || out.has("past") || out.has("next")) {
-                writeFile(f, out.toString().getBytes(StandardCharsets.UTF_8));
-            }
+            out.put("teamEvents", teamEvents);
+            if (table.length() > 0 || events.length() > 0) writeFile(f, out.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {}
+    }
+
+    /** Canli mac var mi ya da 2 saat icinde baslayacak/bitmis mac var mi */
+    private static boolean matchTime(JSONArray events) {
+        if (events == null) return false;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject e = events.optJSONObject(i);
+            if (e == null) continue;
+            if ("in".equals(e.optString("state"))) return true;
+            long t = e.optLong("time");
+            if ("pre".equals(e.optString("state")) && t > now - 3_600_000L && t < now + 2 * 3_600_000L) return true;
+        }
+        return false;
     }
 
     /** Haber gorselini indirip kucultulmus halde onbellege alir. */
@@ -370,7 +456,7 @@ public final class WidgetData {
         c.setConnectTimeout(12_000);
         c.setReadTimeout(20_000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "NewShit-Widget/1.0 (Android)");
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NewShit/1.0");
         try {
             if (c.getResponseCode() / 100 != 2) throw new Exception("HTTP " + c.getResponseCode());
             try (InputStream in = c.getInputStream()) {

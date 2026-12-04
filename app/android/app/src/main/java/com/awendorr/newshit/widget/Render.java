@@ -363,6 +363,7 @@ final class Render {
     private static Match focus(Snapshot s, String team) {
         List<Match> last = teamLast(s, team), next = teamNext(s, team);
         long now = System.currentTimeMillis();
+        for (Match m : next) if (m.live()) return m;
         if (!last.isEmpty() && now - last.get(0).time < 36 * 3_600_000L) return last.get(0);
         if (!next.isEmpty()) return next.get(0);
         return last.isEmpty() ? null : last.get(0);
@@ -375,13 +376,13 @@ final class Render {
         g.line1(Teams.shortName(m.home), x + r, cy + r + 13, r * 3, 10.5f, Gfx.INK, Gfx.MEDIUM, 1);
         g.line1(Teams.shortName(m.away), x + width - r, cy + r + 13, r * 3, 10.5f, Gfx.INK, Gfx.MEDIUM, 1);
         float mid = x + width / 2f;
-        if (m.finished()) {
+        if (m.finished() || (m.live() && m.hs != null && m.as != null)) {
             g.line1(m.hs + "–" + m.as, mid, cy + scoreSize * 0.36f, width - r * 4, scoreSize, Gfx.INK, Gfx.MONO_BOLD, 1);
-            g.line1("MS", mid, cy + scoreSize * 0.36f + 16, 60, 10, Gfx.MUTED, Gfx.MEDIUM, 1);
+            if (m.live()) g.line1("● " + m.clock, mid, cy + scoreSize * 0.36f + 16, 70, 10, Gfx.RED, Gfx.BOLD, 1);
+            else g.line1("MS", mid, cy + scoreSize * 0.36f + 16, 60, 10, Gfx.MUTED, Gfx.MEDIUM, 1);
         } else {
             g.line1("–", mid, cy + scoreSize * 0.3f, 40, scoreSize, Gfx.MUTED2, Gfx.MONO_BOLD, 1);
-            boolean started = m.time > 0 && m.time < System.currentTimeMillis();
-            g.line1(started ? "Oynanıyor" : WidgetData.dayClock(m.time), mid, cy + scoreSize * 0.36f + 16, width - r * 4 + 10, 10, started ? Gfx.RED : g.accent, Gfx.MEDIUM, 1);
+            g.line1(WidgetData.dayClock(m.time), mid, cy + scoreSize * 0.36f + 16, width - r * 4 + 10, 10, g.accent, Gfx.MEDIUM, 1);
         }
     }
 
@@ -434,8 +435,8 @@ final class Render {
             table(g, s, tx, 34, w - tx - 13, Math.max(3, (int) ((h - 46) / 17)), team);
             return;
         }
-        String star = "★ " + Teams.shortName(team);
-        g.header("Süper Lig", 13, 12, w - 13, star, Gfx.MUTED2);
+        String star = m != null && m.live() ? "● Canlı" : "★ " + Teams.shortName(team);
+        g.header("Süper Lig", 13, 12, w - 13, star, m != null && m.live() ? Gfx.RED : Gfx.MUTED2);
         if (m != null) matchBlock(g, m, 13, 42, w - 26, w < 200 ? 16 : 18, w < 200 ? 22 : 26);
         else g.line1("Maç bulunamadı", w / 2f, 70, w - 26, 11, Gfx.MUTED, Gfx.SANS, 1);
         if (w >= 200 && h >= 150) {
@@ -462,8 +463,8 @@ final class Render {
         float lw = split ? Math.min(190, w * 0.55f) : w - 13;
         long now = System.currentTimeMillis();
         int live = 0;
-        for (Match m : s.football.next) if (!m.finished() && m.time < now && m.time > now - 2 * 3_600_000L) live++;
-        g.header("Süper Lig", 13, 12, lw, live > 0 ? live + " oynanıyor" : null, Gfx.RED);
+        for (Match m : s.football.next) if (m.live()) live++;
+        g.header("Süper Lig", 13, 12, lw, live > 0 ? live + " canlı" : null, Gfx.RED);
         int rows = Math.max(1, (int) ((h - 44) / 23));
         // son sonuclar + siradakiler, zamana gore
         List<Match> past = new ArrayList<>(s.football.past);
@@ -482,13 +483,14 @@ final class Render {
             float teamsW = right - cx - statusW;
             g.team(m.home, cx + 6, y, 6);
             g.line1(Teams.shortName(m.home), cx + 16, y + 4, 34, 11.5f, Gfx.INK, Gfx.MEDIUM, 0);
-            String sc = m.finished() ? m.hs + "–" + m.as : "–";
-            g.line1(sc, cx + teamsW / 2f, y + 4.5f, 40, 12, m.finished() ? Gfx.INK : Gfx.MUTED, Gfx.MONO_BOLD, 1);
+            boolean hasScore = m.hs != null && m.as != null && (m.finished() || m.live());
+            String sc = hasScore ? m.hs + "–" + m.as : "–";
+            g.line1(sc, cx + teamsW / 2f, y + 4.5f, 40, 12, hasScore ? Gfx.INK : Gfx.MUTED, Gfx.MONO_BOLD, 1);
             g.line1(Teams.shortName(m.away), cx + teamsW - 16, y + 4, 34, 11.5f, Gfx.INK, Gfx.MEDIUM, 2);
             g.team(m.away, cx + teamsW - 6, y, 6);
             if (!narrow) {
-                boolean on = !m.finished() && m.time < now && m.time > now - 2 * 3_600_000L;
-                String st = m.finished() ? "MS" : on ? "Oynanıyor" : shortDay(m.time);
+                boolean on = m.live();
+                String st = m.finished() ? "MS" : on ? m.clock : shortDay(m.time);
                 g.line1(st, right, y + 4, statusW - 4, 10, on ? Gfx.RED : Gfx.MUTED, Gfx.MEDIUM, 2);
             }
             y += 23;
@@ -803,10 +805,11 @@ final class Render {
                 float cr = 10;
                 g.team(m.home, x + cr, cy, cr);
                 g.team(m.away, r.right - 9 - cr, cy, cr);
-                if (m.finished()) g.line1(m.hs + "–" + m.as, r.centerX(), cy + 5.5f, tw - cr * 4, 15, Gfx.INK, Gfx.MONO_BOLD, 1);
+                boolean sc = m.hs != null && m.as != null && (m.finished() || m.live());
+                if (sc) g.line1(m.hs + "–" + m.as, r.centerX(), cy + 5.5f, tw - cr * 4, 15, Gfx.INK, Gfx.MONO_BOLD, 1);
                 else g.line1("–", r.centerX(), cy + 5, 30, 15, Gfx.MUTED2, Gfx.MONO_BOLD, 1);
-                String sub = m.finished() ? "MS" : WidgetData.dayClock(m.time);
-                g.line1(sub, r.centerX(), cy + 26, tw, 9.5f, m.finished() ? Gfx.MUTED : g.accent, Gfx.MEDIUM, 1);
+                String sub = m.finished() ? "MS" : m.live() ? "● " + m.clock : WidgetData.dayClock(m.time);
+                g.line1(sub, r.centerX(), cy + 26, tw, 9.5f, m.finished() ? Gfx.MUTED : m.live() ? Gfx.RED : g.accent, Gfx.MEDIUM, 1);
                 if (tr != null) g.line1(tr.rank + ". sıra · " + tr.points + "p", r.centerX(), r.bottom - 10, tw, 9.5f, Gfx.MUTED, Gfx.SANS, 1);
                 return;
             }
