@@ -12,14 +12,12 @@ jobs:
       - run: |
           mkdir out && cd out
           g(){ curl -sS -m 25 -A "Mozilla/5.0 (Linux; Android 14)" -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2" >> status.txt || echo "$1 FAIL" >> status.txt; }
-          g espn_scoreboard.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard"
-          g espn_scoreboard_range.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20261127-20261211&limit=100"
-          g espn_standings.json "https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings"
-          g tsdb123_table.json "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4339&s=2026-2027"
-          g tsdb123_table25.json "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4339&s=2025-2026"
-          g tsdb123_past.json "https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4339"
-          g tsdb123_next.json "https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4339"
-          g tsdb3_table.json "https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=4339&s=2026-2027"
+          g range.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20261120-20261215"
+          g range2.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=20261201"
+          g sched.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/teams/432/schedule"
+          g fixt.json "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/teams/432/schedule?fixture=true"
+          curl -sS -m 25 -D cors.txt -o /dev/null -H "Origin: https://localhost" "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard"
+          curl -sS -m 25 -D cors2.txt -o /dev/null -H "Origin: https://localhost" "https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings"
           cat status.txt
           cd ..
           git init -q probe && mv out/* probe/ && cd probe
