@@ -21,8 +21,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "AppIcon")
 public class AppIconPlugin extends Plugin {
 
-    /** gen-app-icons.py ve manifest'teki alias listesiyle ayni olmali. Ilki varsayilan. */
-    static final String[] COLORS = { "A0682D", "34D399", "2DD4BF", "3B82F6", "E30A17", "E4572E", "F5B83D", "D4E157", "F472B6" };
+    /** Ilki varsayilan. scripts/gen-app-icons.py uretir, elle duzenlemeyin. */
+    // APP-ICON-COLORS:BEGIN
+    static final String[] COLORS = { "A0682D", "E30A17", "FB7185", "F472B6", "E879F9", "C084FC", "A78BFA", "818CF8", "3B82F6", "38BDF8", "22D3EE", "2DD4BF", "34D399", "4ADE80", "D4E157", "FACC15", "F5B83D", "FB923C", "E4572E", "94A3B8", "E4E4E7" };
+    // APP-ICON-COLORS:END
 
     private static final String PREFS = "newshit.appicon";
     private static final String KEY_PENDING = "pending";

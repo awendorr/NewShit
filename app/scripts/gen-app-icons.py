@@ -2,15 +2,20 @@
 """Uygulama simgesinin her hazir vurgu rengi icin Android vector drawable surumlerini uretir.
 
 Kaynak: logo-taslaklari/final/newshit-ikon-koyu.svg (gazete kaka, #09090B zemin).
+Renkler: Gece temasinin varsayilan vurgusu (#A0682D) + src/designs/themes.ts icindeki ACCENT_PRESETS.
 Cikti:  android/app/src/main/res/drawable/ic_launcher_fg_<renk>.xml
         android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_<renk>.xml (+ _round)
-Renk listesi AppIconPlugin.java ve AndroidManifest.xml'deki alias listesiyle ayni olmali.
+        AndroidManifest.xml icindeki activity-alias listesi (APP-ICON-ALIASES isaretleri arasi)
+        AppIconPlugin.java icindeki COLORS dizisi (APP-ICON-COLORS isaretleri arasi)
+Eski renklerin dosyalari silinir.
 
 Calistirma: python3 app/scripts/gen-app-icons.py
 """
+import glob
 import os
+import re
 
-COLORS = ['A0682D', '34D399', '2DD4BF', '3B82F6', 'E30A17', 'E4572E', 'F5B83D', 'D4E157', 'F472B6']
+DEFAULT = 'A0682D'
 BG = '#09090B'
 
 # SVG ic koordinatlari (200x200, icerik merkezi 100,119.5)
@@ -79,15 +84,55 @@ def adaptive(color):
 '''
 
 
+def alias(color):
+    l = color.lower()
+    return f'''        <activity-alias
+            android:name=".Icon{color}"
+            android:targetActivity=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_{l}"
+            android:roundIcon="@mipmap/ic_launcher_{l}_round"
+            android:enabled="{'true' if color == DEFAULT else 'false'}"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+'''
+
+
+def between(path, begin, end, body):
+    s = open(path).read()
+    pat = re.compile(r'(^[^\n]*' + re.escape(begin) + r'[^\n]*\n)(.*?)(^[^\n]*' + re.escape(end) + r')', re.S | re.M)
+    if not pat.search(s):
+        raise SystemExit(f'{path}: {begin} / {end} isaretleri bulunamadi')
+    s = pat.sub(lambda m: m.group(1) + body + m.group(3), s, count=1)
+    open(path, 'w').write(s)
+
+
 def main():
-    res = os.path.join(os.path.dirname(__file__), '..', 'android', 'app', 'src', 'main', 'res')
-    for c in COLORS:
+    app = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    themes = open(os.path.join(app, 'src', 'designs', 'themes.ts')).read()
+    block = re.search(r'ACCENT_PRESETS = \[(.*?)\]', themes, re.S).group(1)
+    colors = [DEFAULT] + [c.upper() for c in re.findall(r"'#([0-9a-fA-F]{6})'", block) if c.upper() != DEFAULT]
+    main_dir = os.path.join(app, 'android', 'app', 'src', 'main')
+    res = os.path.join(main_dir, 'res')
+    for f in glob.glob(os.path.join(res, 'drawable', 'ic_launcher_fg_*.xml')) + glob.glob(os.path.join(res, 'mipmap-anydpi-v26', 'ic_launcher_??????*.xml')):
+        if re.search(r'ic_launcher_(fg_)?[0-9a-f]{6}(_round)?\.xml$', f):
+            os.remove(f)
+    for c in colors:
         with open(os.path.join(res, 'drawable', f'ic_launcher_fg_{c.lower()}.xml'), 'w') as f:
             f.write(foreground(c))
         for suffix in ('', '_round'):
             with open(os.path.join(res, 'mipmap-anydpi-v26', f'ic_launcher_{c.lower()}{suffix}.xml'), 'w') as f:
                 f.write(adaptive(c))
-    print(f'{len(COLORS)} renk icin simge uretildi')
+    between(os.path.join(main_dir, 'AndroidManifest.xml'), 'APP-ICON-ALIASES:BEGIN', 'APP-ICON-ALIASES:END',
+            ''.join(alias(c) for c in colors))
+    arr = ', '.join(f'"{c}"' for c in colors)
+    between(os.path.join(main_dir, 'java', 'com', 'awendorr', 'newshit', 'AppIconPlugin.java'),
+            'APP-ICON-COLORS:BEGIN', 'APP-ICON-COLORS:END', f'    static final String[] COLORS = {{ {arr} }};\n')
+    print(f'{len(colors)} renk icin simge uretildi')
 
 
 if __name__ == '__main__':

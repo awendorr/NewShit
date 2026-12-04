@@ -126,7 +126,11 @@ export function themeVars(t: Theme): CSSProperties {
   }
 }
 
-export const ACCENT_PRESETS = ['#34D399', '#2DD4BF', '#3B82F6', '#E30A17', '#E4572E', '#F5B83D', '#D4E157', '#F472B6']
+/** Hazir vurgu renkleri (renk tekerlegi sirasiyla). Degisirse: python3 scripts/gen-app-icons.py (uygulama simgeleri) */
+export const ACCENT_PRESETS = [
+  '#E30A17', '#FB7185', '#F472B6', '#E879F9', '#C084FC', '#A78BFA', '#818CF8', '#3B82F6', '#38BDF8', '#22D3EE',
+  '#2DD4BF', '#34D399', '#4ADE80', '#D4E157', '#FACC15', '#F5B83D', '#FB923C', '#E4572E', '#94A3B8', '#E4E4E7',
+]
 
 /** Vurgu renginin uzerindeki yazi icin acik/koyu secimi (WCAG goreli parlaklik) */
 export function inkOn(hex: string): string {
