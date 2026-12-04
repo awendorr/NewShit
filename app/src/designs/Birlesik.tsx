@@ -10,6 +10,7 @@ import {
 } from '../data/mock'
 import { CATEGORIES, type Article, type CategoryId } from '../data/types'
 import { WarMap } from '../components/WarMap'
+import { LogoHorizontal } from '../components/Logo'
 import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
 import type { DesignProps, Screen } from './types'
 
@@ -202,7 +203,9 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
         <header className="flex items-center gap-2 pt-3 pb-4">
           <div className="flex-1">
             <p className="text-[12.5px] text-(--mute)">{new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
-            <h1 className="text-[26px] font-semibold tracking-tight">NewShit</h1>
+            <h1 className="mt-1">
+              <LogoHorizontal ink={theme.ink} accent={theme.acc} height={42} className="-ml-0.5 block" />
+            </h1>
           </div>
           <IconBtn label="Tema" onClick={openThemes}>
             <Palette size={19} />

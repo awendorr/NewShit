@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { SquaresFour, ArrowRight } from '@phosphor-icons/react'
 import { DESIGNS } from './designs'
+import Splash from './components/Splash'
+import { savedTheme } from './designs/themes'
 import type { Screen } from './designs/types'
 
 function parseHash() {
@@ -22,7 +24,31 @@ function useHash() {
 
 export default function App() {
   const { parts, clean } = useHash()
+  // Acilis animasyonu: uygulama her soguk acilista bir kez (ekran goruntusu modunda kapali)
+  const [splash, setSplash] = useState(() => !window.location.hash.includes('clean'))
+  const [splashKey, setSplashKey] = useState(0)
+  const endSplash = useCallback(() => setSplash(false), [])
 
+  useEffect(() => {
+    if (parts[0] === 'splash') {
+      setSplashKey((k) => k + 1)
+      setSplash(true)
+      window.location.hash = '#/d/birlesik'
+    }
+  }, [parts[0]]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const t = savedTheme()
+  const overlay = splash ? <Splash key={splashKey} bg={t.bg} ink={t.ink} accent={t.acc} onDone={endSplash} /> : null
+
+  return (
+    <>
+      <Routes parts={parts} clean={clean} />
+      {overlay}
+    </>
+  )
+}
+
+function Routes({ parts, clean }: { parts: string[]; clean: boolean }) {
   useEffect(() => {
     if (parts.length === 0) {
       const saved = localStorage.getItem('newshit.design')
@@ -100,6 +126,9 @@ function Picker() {
           </li>
         ))}
       </ul>
+      <a href="#/splash" className="mt-6 mr-5 inline-block font-mono text-xs text-zinc-500 underline underline-offset-4">
+        Açılış animasyonunu oynat
+      </a>
       <a href="#/gallery" className="mt-6 inline-block font-mono text-xs text-zinc-500 underline underline-offset-4">
         Masaüstü galeri görünümü
       </a>

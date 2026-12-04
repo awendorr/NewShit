@@ -143,3 +143,20 @@ export function withAccent(t: Theme, hex: string | null): Theme {
   if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return t
   return { ...t, acc: hex, accInk: inkOn(hex), map: { ...t.map, front: hex } }
 }
+
+export const DEFAULT_THEME_ID = 'gece'
+
+/** Kayitli tema + vurgu (acilis ekrani icin). URL ?theme=&accent= > localStorage > Gece */
+export function savedTheme(): Theme {
+  const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
+  let id: string | null = q.get('theme')
+  let acc: string | null = q.get('accent') ? `#${q.get('accent')!.replace('#', '')}` : null
+  try {
+    id = id ?? localStorage.getItem('newshit.theme')
+    acc = acc ?? localStorage.getItem('newshit.accent')
+  } catch {
+    /* depolama yok */
+  }
+  const t = THEMES.find((x) => x.id === id) ?? THEMES.find((x) => x.id === DEFAULT_THEME_ID)!
+  return withAccent(t, acc)
+}

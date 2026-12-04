@@ -4,6 +4,8 @@
 @import '@fontsource-variable/newsreader';
 @import '@fontsource-variable/newsreader/wght-italic.css';
 @import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/inter/latin-900.css';
+@import '@fontsource/inter/latin-ext-900.css';
 
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
