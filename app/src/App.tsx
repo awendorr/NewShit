@@ -26,7 +26,7 @@ export default function App() {
   useEffect(() => {
     if (parts.length === 0) {
       const saved = localStorage.getItem('newshit.design')
-      if (saved && DESIGNS.some((d) => d.id === saved)) window.location.hash = `#/d/${saved}`
+      window.location.hash = `#/d/${saved && DESIGNS.some((d) => d.id === saved) ? saved : 'birlesik'}`
     }
   }, [parts.length])
 
@@ -57,7 +57,7 @@ function DesignHost({ id, screen, articleId, clean }: { id: string; screen: Scre
         <button
           onClick={() => {
             localStorage.removeItem('newshit.design')
-            window.location.hash = '#/'
+            window.location.hash = '#/list'
           }}
           className="fixed right-3 bottom-24 z-50 grid size-9 place-items-center rounded-full bg-zinc-900/70 text-white/80 backdrop-blur ring-1 ring-white/15 active:scale-95"
           aria-label="Tasarım değiştir"
@@ -75,7 +75,7 @@ function Picker() {
       <header className="pt-10 pb-8">
         <p className="font-mono text-[11px] tracking-[0.2em] text-zinc-500 uppercase">NewShit · arayüz önerileri</p>
         <h1 className="mt-3 max-w-[16ch] text-3xl leading-[1.05] font-semibold tracking-tight">
-          Yedi farklı yön. Birini seç, uygulama onunla açılsın.
+          İlk sıradaki seçtiğin birleşim. Diğerleri karşılaştırma için duruyor.
         </h1>
         <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-zinc-400">
           Tümü örnek (doldurma) veriyle çalışır. Sağ alttaki kare simgeyle bu listeye geri dönebilirsin.

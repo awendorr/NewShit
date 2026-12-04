@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { DesignMeta, DesignProps } from './types'
+import Birlesik from './Birlesik'
 import Manset from './Manset'
 import Radar from './Radar'
 import Akis from './Akis'
@@ -9,6 +10,7 @@ import Cephe from './Cephe'
 import Kanal from './Kanal'
 
 export const DESIGNS: (DesignMeta & { Component: ComponentType<DesignProps> })[] = [
+  { id: 'birlesik', name: 'NewShit (Akış + Bento + Kanal)', tagline: 'Seçilen birleşim: pano, kaydırmalı akış, kanallar ve cephe; 5 renk teması.', swatch: ['#F4F4F2', '#09090B', '#E4572E'], Component: Birlesik },
   { id: 'manset', name: 'Manşet', tagline: 'Gazete ruhu: serif manşetler, krem kâğıt, kırmızı mürekkep.', swatch: ['#F3EFE6', '#1C1917', '#B3261E'], Component: Manset },
   { id: 'radar', name: 'Radar', tagline: 'Terminal yoğunluğu: tek ekranda öncelik skoru, piyasa ve cephe.', swatch: ['#0E0F0C', '#E8E6DF', '#E0A526'], Component: Radar },
   { id: 'akis', name: 'Akış', tagline: 'Tam ekran dikey kartlar: kaydır, oku, geç.', swatch: ['#09090B', '#FAFAFA', '#34D399'], Component: Akis },

@@ -4,7 +4,19 @@ React + Tailwind v4 + Framer Motion, Capacitor ile Android APK'ya paketlenir.
 Şu an **örnek (doldurma) veri** ile çalışır; veri sözleşmesi `../shared/schema/news.schema.json`
 (TS karşılığı `src/data/types.ts`). Haber toplama hattı `feed.json` üretince `src/data/mock.ts` yerine o okunacak.
 
-## 7 arayüz önerisi
+## Seçilen tasarım: Birleşik (Akış + Bento + Kanal)
+
+`src/designs/Birlesik.tsx`, uygulama varsayılan olarak bununla açılır. Alt menüde dört sekme:
+
+- **Pano** (Bento): kanal halkaları, manşet, cephe haritası, piyasa, şehitler, Süper Lig, YZ widget'ları, Akış'a geçiş kartı
+- **Akış**: tam ekran dikey kartlar, çeviri/orijinal geçişi, karttan kanala atlama
+- **Kanallar** (Kanal): her kategori bir kanal, haberler mesaj balonu olarak
+- **Cephe**: harita, zaman aralığı kaydırıcısı, kaydırmalı olay kartları
+
+Renk temaları (`src/designs/themes.ts`, Pano'daki palet simgesinden seçilir, hatırlanır):
+Kireç, Gece, Kâğıt, Zeytin, Bordo. Ekran görüntüleri: `docs/ui/birlesik-temalar.jpg`.
+
+## 7 ilk öneri
 
 | # | Ad | Fikir |
 |---|----|-------|
