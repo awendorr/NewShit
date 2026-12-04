@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ns_widget_loading">NewShit yükleniyor…</string>
+    <string name="ns_widget_sondakika_label">Son dakika</string>
+    <string name="ns_widget_sondakika_desc">En son haber, fotoğrafıyla. 15 dakikada bir sıradaki başlığa geçer.</string>
+    <string name="ns_widget_manset_label">Manşetler</string>
+    <string name="ns_widget_manset_desc">Büyük fotoğraflı manşet ve altında diğer önemli haberler.</string>
+    <string name="ns_widget_serit_label">Kayan şerit</string>
+    <string name="ns_widget_serit_desc">Tek satırda son dakika başlıkları, sırayla değişir.</string>
+    <string name="ns_widget_piyasa_label">Piyasa</string>
+    <string name="ns_widget_piyasa_desc">Döviz ve altın, günlük değişim ve mini grafikle.</string>
+    <string name="ns_widget_takimim_label">Takımım</string>
+    <string name="ns_widget_takimim_desc">Tuttuğun takımın son ya da sıradaki maçı, formu ve puan durumu.</string>
+    <string name="ns_widget_lig_label">Süper Lig</string>
+    <string name="ns_widget_lig_desc">Haftanın maçları, sonuçlar ve puan durumu.</string>
+    <string name="ns_widget_cephe_label">Cephe sayacı</string>
+    <string name="ns_widget_cephe_desc">Son 24 saatteki olay sayısı ve cephe başına dağılım.</string>
+    <string name="ns_widget_harita_label">Cephe haritası</string>
+    <string name="ns_widget_harita_desc">Bölge haritasında bütün cepheler ve son olaylar.</string>
+    <string name="ns_widget_pano_label">Pano</string>
+    <string name="ns_widget_pano_desc">Manşet, haberler ve seçtiğin üç küçük kutu bir arada.</string>
+</resources>

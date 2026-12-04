@@ -37,6 +37,8 @@ public class AppIconPlugin extends Plugin {
             return;
         }
         String target = nearest(hex.replace("#", "").toUpperCase());
+        // ana ekran widget'lari tam secilen rengi kullanir (simgedeki gibi yuvarlanmaz)
+        com.awendorr.newshit.widget.Widgets.onAccentChanged(getContext(), hex);
         prefs().edit().putString(KEY_PENDING, target).apply();
         JSObject ret = new JSObject();
         ret.put("icon", "#" + target);

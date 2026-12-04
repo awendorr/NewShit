@@ -3,13 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, ArrowUpRight, Bell, BookmarkSimple, ChatsCircle, Checks, Cpu, Flag, GlobeHemisphereEast, Lightning,
-  MagnifyingGlass, MapPin, Palette, PlayCircle, PushPin, ShareFat, SoccerBall, SquaresFour, Translate, X,
+  MagnifyingGlass, MapPin, Palette, PlayCircle, PushPin, ShareFat, SquaresFour, Translate, X,
 } from '@phosphor-icons/react'
 import {
-  ARTICLES, CONFLICTS, CONFLICT_EVENTS, MARKETS, STANDINGS, byCategory, byPriority, fakeBody, fromLang, getArticle, timeAgo,
+  ARTICLES, CONFLICTS, CONFLICT_EVENTS, MARKETS, byCategory, byPriority, fakeBody, fromLang, getArticle, timeAgo,
 } from '../data/mock'
 import { CATEGORIES, type Article, type CategoryId } from '../data/types'
 import { WarMap } from '../components/WarMap'
+import { SuperLigTile } from '../components/SuperLigTile'
 import { LogoHorizontal } from '../components/Logo'
 import { syncAppIcon } from '../native/appIcon'
 import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
@@ -315,29 +316,8 @@ function Pano({ go, theme, openThemes }: { go: DesignProps['go']; theme: Theme; 
             </div>
           </button>
 
-          <div className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 5 }}>
-            <div className="flex items-center gap-2">
-              <SoccerBall size={18} />
-              <p className="text-[13px] font-semibold">Süper Lig · 15. hafta</p>
-              <button onClick={() => go('channel', 'superlig')} className="ml-auto text-[11.5px] text-(--mute)">
-                Kanala git
-              </button>
-            </div>
-            <ol className="mt-3 divide-y divide-(--line)">
-              {STANDINGS.slice(0, 4).map((t, i) => (
-                <li key={t.team} className="flex items-center gap-3 py-2 text-[13px]">
-                  <span className="w-4 font-mono text-(--mute)">{i + 1}</span>
-                  <span className="flex-1 font-medium">{t.team}</span>
-                  <span className="flex gap-0.5">
-                    {[...t.form].map((f, j) => (
-                      <span key={j} className="size-[7px] rounded-full" style={{ background: f === 'G' ? '#16A34A' : f === 'B' ? '#A1A1AA' : '#DC2626' }} />
-                    ))}
-                  </span>
-                  <span className="w-8 text-right font-mono font-medium tabular-nums">{t.pts}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {/* Super Lig: canli veri (data/football.ts) */}
+          <SuperLigTile className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 5 }} onOpen={() => go('channel', 'superlig')} />
 
           <div className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 6 }}>
             <div className="flex items-center gap-2">
