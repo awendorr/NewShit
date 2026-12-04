@@ -7,7 +7,7 @@ on:
     - cron: "7,37 * * * *"
   workflow_dispatch: {}
   push:
-    branches: [main, claude/news-pipeline]
+    branches: [main]
     paths: ["pipeline/**", ".github/workflows/news-pipeline.yml"]
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           cache: pip
           cache-dependency-path: pipeline/requirements.txt
 
-      - run: pip install -r pipeline/requirements.txt pytest
+      - run: pip install -r pipeline/requirements.txt pytest jsonschema
 
       - name: Testler
         working-directory: pipeline
@@ -52,6 +52,10 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NEWSHIT_TRANSLATE_MODEL: ${{ vars.NEWSHIT_TRANSLATE_MODEL }}
         run: python -u -m newshit.build --out ../out
+
+      - name: Çıktıyı ortak şemaya göre doğrula
+        run: |
+          python -c "import json,jsonschema; jsonschema.validate(json.load(open('out/feed.json')), json.load(open('shared/schema/news.schema.json'))); print('feed.json şemaya uygun')"
 
       - name: data dalına yayınla
         # main -> data (uygulamanın okuduğu), diğer dallar -> data-preview (deneme)

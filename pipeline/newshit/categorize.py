@@ -39,6 +39,7 @@ RULES: dict[str, list[tuple[str, int]]] = {
     "ekonomi_global": [
         (r"\bfed\b|federal reserve|\becb\b|wall street|nasdaq|s&p 500|dow jones|brent|imf|world bank|dunya bankasi", 5),
         (r"inflation|interest rate|tariff|gumruk vergisi|oil price|petrol fiyat|recession|resesyon|stocks|hisse|markets|piyasa", 2),
+        (r"econom|gdp|earnings|profit|revenue|shares|investor|yatirimci|bank\b|banks|budget|trade\b|ticaret|oil\b|petrol|layoff|merger|birlesme", 1),
     ],
     "savas": [
         (r"ukrayna|ukraine|kyiv|kiev|zelenski|zelensky|gazze|gaza|hamas|hizbullah|hezbollah|husi|houthi|idf", 4),

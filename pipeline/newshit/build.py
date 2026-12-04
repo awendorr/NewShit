@@ -141,6 +141,20 @@ def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours
                     events.append(evt)
         articles.append(a)
 
+    # Çeviri sonrası ikinci tekilleştirme: İngilizce ve Türkçe kaynaklardaki aynı haber
+    articles.sort(key=lambda a: (a.priority, a.published_at), reverse=True)
+    uniq: list[tuple[Article, set[str]]] = []
+    for a in articles:
+        toks = tokens(a.title)
+        dup = next((u for u, ut in uniq if u.category == a.category and jaccard(ut, toks) >= 0.6), None)
+        if dup:
+            for name in [a.source.name, *a.also_reported_by]:
+                if name != dup.source.name and name not in dup.also_reported_by:
+                    dup.also_reported_by.append(name)
+        else:
+            uniq.append((a, toks))
+    articles = [a for a, _ in uniq]
+
     # Her kategoriden en önemli N haber: kalabalık kategoriler (gündem) azınlıkları (savaş, ekonomi) ezmesin
     articles.sort(key=lambda a: (a.priority, a.published_at), reverse=True)
     taken: dict[str, int] = {}

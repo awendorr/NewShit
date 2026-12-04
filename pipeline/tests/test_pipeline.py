@@ -97,3 +97,14 @@ def test_other_sports_tagged():
 def test_non_events_skipped():
     assert geo.to_event("a", "Ünlü oyuncu yardım teknesiyle Gazze'ye gidiyor", "", "", "t") is None
     assert geo.to_event("a", "Hezbollah protestoları sürerken Beyrut'ta çatışmalar", "", "", "t").type == "catisma"
+
+
+def test_sample_feed_matches_shared_schema():
+    import json
+    from pathlib import Path
+
+    import jsonschema
+
+    root = Path(__file__).resolve().parents[2] / "shared"
+    schema = json.loads((root / "schema" / "news.schema.json").read_text("utf-8"))
+    jsonschema.validate(json.loads((root / "sample" / "feed.json").read_text("utf-8")), schema)
