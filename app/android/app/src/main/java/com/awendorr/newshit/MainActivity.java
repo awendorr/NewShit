@@ -3,6 +3,7 @@ package com.awendorr.newshit;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import com.awendorr.newshit.widget.CrashLog;
 import com.awendorr.newshit.widget.Notifier;
 import com.awendorr.newshit.widget.RefreshJob;
 import com.getcapacitor.BridgeActivity;
@@ -11,6 +12,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        CrashLog.install(this);
         registerPlugin(AppIconPlugin.class);
         registerPlugin(NotifyPlugin.class);
         super.onCreate(savedInstanceState);

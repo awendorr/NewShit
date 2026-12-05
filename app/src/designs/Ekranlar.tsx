@@ -293,6 +293,22 @@ export function AlertsScreen({ f, go, back }: { f: Feed; go: Go; back: () => voi
           )}
         </section>
 
+        {st?.crash && (
+          <section className="mt-4 rounded-2xl border border-[#DC2626]/40 p-3">
+            <p className="text-[13px] font-semibold text-[#EF4444]">Uygulama son açılışlarda bir hatayla kapandı</p>
+            <p className="mt-0.5 text-[11.5px] text-(--mute)">Bu kaydı kopyalayıp gönderirsen sorunu bulmak kolaylaşır.</p>
+            <pre className="mt-2 max-h-40 overflow-auto rounded-lg bg-(--surface2) p-2 text-[10px] leading-snug whitespace-pre-wrap">{st.crash}</pre>
+            <div className="mt-2 flex gap-2">
+              <button onClick={() => void navigator.clipboard?.writeText(st.crash ?? '').catch(() => {})} className="flex-1 rounded-full border border-(--line) py-1.5 text-[12.5px] font-medium" style={{ color: 'var(--acc)' }}>
+                Kopyala
+              </button>
+              <button onClick={n.clearCrash} className="flex-1 rounded-full border border-(--line) py-1.5 text-[12.5px] font-medium text-(--mute)">
+                Sil
+              </button>
+            </div>
+          </section>
+        )}
+
         <h2 className="mt-6 text-[13px] font-semibold">Önemli gelişmeler</h2>
         <p className="text-[12px] text-(--mute)">Son dakika, şehit haberleri ve birçok kaynağın verdiği haberler (son 36 saat)</p>
         {items.length === 0 && <p className="mt-6 text-center text-[13px] text-(--mute)">Şu an yeni bir gelişme yok.</p>}

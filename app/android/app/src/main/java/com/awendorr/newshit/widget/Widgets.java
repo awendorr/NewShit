@@ -9,6 +9,11 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import android.widget.RemoteViews;
 import com.awendorr.newshit.MainActivity;
 import com.awendorr.newshit.R;
@@ -105,16 +110,55 @@ public abstract class Widgets extends AppWidgetProvider {
 
     // ------------------------------------------------------------ yasam dongusu
 
+    // Tum cizimler tek bir arka plan is parcaciginda, sirayla. Ana is parcaciginda (yayin alicisi)
+    // buyuk feed'i okuyup fotografli bitmap cizmek ANR'ye, yani uygulamanin kapanmasina yol aciyordu;
+    // ayni anda birden cok yerden cizmek de bellek tasmasina neden olabiliyordu.
+    private static final ExecutorService RENDER = Executors.newSingleThreadExecutor(r -> new Thread(r, "newshit-render"));
+    private static volatile Thread renderThread;
+
+    private static Future<?> post(Runnable r) {
+        return RENDER.submit(() -> {
+            renderThread = Thread.currentThread();
+            try {
+                r.run();
+            } catch (Throwable ignored) {}
+        });
+    }
+
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-        for (int id : ids) render(ctx, mgr, id, kind());
+        final Context app = ctx.getApplicationContext();
+        final String k = kind();
+        final PendingResult pr = goAsync();
+        post(() -> {
+            try {
+                for (int id : ids) render(app, mgr, id, k);
+            } finally {
+                pr.finish();
+            }
+        });
         RefreshJob.schedule(ctx);
         RefreshJob.runNow(ctx, false);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle newOptions) {
-        render(ctx, mgr, id, kind());
+        final Context app = ctx.getApplicationContext();
+        final String k = kind();
+        final PendingResult pr = goAsync();
+        post(() -> {
+            try {
+                render(app, mgr, id, k);
+            } finally {
+                pr.finish();
+            }
+        });
+    }
+
+    /** Tek bir widget'i arka planda ciz (ayar ekranindan) */
+    public static void renderAsync(Context ctx, int id, String kind) {
+        final Context app = ctx.getApplicationContext();
+        post(() -> render(app, AppWidgetManager.getInstance(app), id, kind));
     }
 
     @Override
@@ -124,6 +168,7 @@ public abstract class Widgets extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        CrashLog.install(ctx);
         super.onReceive(ctx, intent);
         if (ACTION_REFRESH.equals(intent.getAction())) RefreshJob.runNow(ctx, true);
     }
@@ -187,8 +232,24 @@ public abstract class Widgets extends AppWidgetProvider {
         return false;
     }
 
-    /** Tum widget'lari onbellekteki veriyle yeniden ciz */
+    /**
+     * Tum widget'lari onbellekteki veriyle yeniden ciz. Ana is parcacigindan cagrilirsa arka planda
+     * yapar; diger is parcaciklarinda bitene kadar bekler (RefreshJob bitmeden cizim tamamlansin).
+     */
     public static void updateAll(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        if (Thread.currentThread() == renderThread) {
+            updateAllNow(app);
+            return;
+        }
+        Future<?> f = post(() -> updateAllNow(app));
+        if (Looper.myLooper() == Looper.getMainLooper()) return;
+        try {
+            f.get(90, TimeUnit.SECONDS);
+        } catch (Exception ignored) {}
+    }
+
+    private static void updateAllNow(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (Class<?> c : ALL) {
             String k = kindOf(c);
@@ -199,6 +260,7 @@ public abstract class Widgets extends AppWidgetProvider {
     /** Uygulamada vurgu rengi degisince (AppIconPlugin) widget'lar da o renge gecer */
     public static void onAccentChanged(Context ctx, String hex) {
         WidgetData.setAccent(ctx, hex);
-        if (any(ctx)) updateAll(ctx);
+        final Context app = ctx.getApplicationContext();
+        if (any(app)) post(() -> updateAllNow(app));
     }
 }

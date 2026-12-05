@@ -74,6 +74,7 @@ public class RefreshJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        CrashLog.install(this);
         final boolean force = params.getExtras() != null && params.getExtras().getBoolean("force", false);
         final Context ctx = getApplicationContext();
         new Thread(() -> {

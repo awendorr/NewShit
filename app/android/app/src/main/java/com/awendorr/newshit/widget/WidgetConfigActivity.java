@@ -150,7 +150,7 @@ public class WidgetConfigActivity extends Activity {
             View v = teamGroup.findViewById(teamGroup.getCheckedRadioButtonId());
             if (v != null) WidgetData.setCfg(this, widgetId, "team", String.valueOf(v.getTag()));
         }
-        Widgets.render(this, AppWidgetManager.getInstance(this), widgetId, kind);
+        Widgets.renderAsync(this, widgetId, kind);
         RefreshJob.schedule(this);
         RefreshJob.runNow(this, false);
         finish();

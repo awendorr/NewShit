@@ -52,6 +52,7 @@ public class NotifyPlugin extends Plugin {
             perm = s == PermissionState.GRANTED ? "granted" : s == PermissionState.DENIED ? "denied" : "prompt";
         }
         o.put("permission", perm);
+        o.put("crash", com.awendorr.newshit.widget.CrashLog.read(getContext()));
         return o;
     }
 
@@ -107,6 +108,12 @@ public class NotifyPlugin extends Plugin {
                 com.awendorr.newshit.widget.Widgets.updateAll(ctx);
             }
         }, "newshit-widget-push").start();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void clearCrash(PluginCall call) {
+        com.awendorr.newshit.widget.CrashLog.clear(getContext());
         call.resolve();
     }
 

@@ -9,6 +9,8 @@ export interface NotifyStatus {
   cats: string
   permitted: boolean
   permission: 'granted' | 'denied' | 'prompt'
+  /** son cokmenin yigin izi (hata ayiklama icin) */
+  crash?: string | null
 }
 
 interface NotifyPlugin {
@@ -16,6 +18,7 @@ interface NotifyPlugin {
   configure(o: { enabled: boolean; cats: string }): Promise<NotifyStatus>
   requestPermission(): Promise<NotifyStatus>
   openSettings(): Promise<void>
+  clearCrash(): Promise<void>
   test(): Promise<{ sent: boolean }>
   consumeOpen(): Promise<{ target?: string | null }>
   pushWidgetData(o: { feed?: string; football?: string }): Promise<void>
@@ -64,6 +67,10 @@ export function useNotify() {
     status: st,
     configure,
     openSettings: () => nativeNotify && Notify.openSettings().catch(() => {}),
+    clearCrash: () => {
+      if (nativeNotify) void Notify.clearCrash().catch(() => {})
+      setSt((x) => (x ? { ...x, crash: null } : x))
+    },
     test: () => (nativeNotify ? Notify.test().then((r) => r.sent, () => false) : Promise.resolve(false)),
   }
 }
