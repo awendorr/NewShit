@@ -18,6 +18,7 @@ import yaml
 from . import categorize as cat
 from . import geo
 from .fetch import UA, RawItem, fetch_all
+from .football import fetch_football
 from .markets import fetch_markets
 from .models import Article, Source, make_id
 from .textutil import jaccard, tokens
@@ -83,7 +84,7 @@ def dedupe(items: list[RawItem], threshold: float = 0.5) -> list[Cluster]:
 
 
 def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours: int = 48,
-        per_category: int = 60, now: datetime | None = None) -> dict:
+        per_category: int = 150, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     sources = load_sources(sources_path)
     raw, status = fetch_all(sources)
@@ -171,6 +172,7 @@ def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours
 
     with httpx.Client(headers={"User-Agent": UA}, timeout=15, follow_redirects=True) as client:
         markets = fetch_markets(client)
+        football = fetch_football(client, now)
 
     feed = {
         "schema_version": SCHEMA_VERSION,
@@ -179,6 +181,8 @@ def run(sources_path: Path, out_dir: Path, translate: bool = True, max_age_hours
         "conflict_events": [e.to_dict() for e in events],
         "markets": markets,
     }
+    if football:
+        feed["football"] = football
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "feed.json").write_text(json.dumps(feed, ensure_ascii=False, indent=1), "utf-8")
     (out_dir / "sources_status.json").write_text(

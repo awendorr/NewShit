@@ -5,6 +5,7 @@ import concurrent.futures as cf
 import html
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
@@ -186,7 +187,16 @@ def fetch_all(sources: list[dict], max_workers: int = 12, timeout: float = 20.0)
     with httpx.Client(headers={"User-Agent": UA}, timeout=timeout, follow_redirects=True) as client:
         def run(src):
             fn = FETCHERS[src.get("kind", "rss")]
-            items = fn(src, client)
+            # Geçici ağ/DNS hatalarında iki kez daha dene
+            for attempt in range(3):
+                try:
+                    items = fn(src, client)
+                    break
+                except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+                    if attempt == 2 or (isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code < 500
+                                        and exc.response.status_code != 429):
+                        raise
+                    time.sleep(2 + attempt * 3)
             return [i for i in items if _matches_filter(i, src.get("filter"))]
 
         with cf.ThreadPoolExecutor(max_workers) as ex:
