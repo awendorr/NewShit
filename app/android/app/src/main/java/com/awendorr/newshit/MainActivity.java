@@ -24,7 +24,9 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         // ana ekran widget'larini uygulama acikken (internet kesin varken) doldur
-        RefreshJob.refreshFromApp(this);
+        try {
+            RefreshJob.refreshFromApp(this);
+        } catch (RuntimeException ignored) {}
     }
 
     @Override

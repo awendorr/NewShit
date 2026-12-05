@@ -30,11 +30,15 @@ public class RefreshJob extends JobService {
         if (js == null) return;
         for (int old : OLD) js.cancel(old);
         if (js.getPendingJob(PERIODIC) != null) return;
-        js.schedule(new JobInfo.Builder(PERIODIC, new ComponentName(ctx, RefreshJob.class))
-            .setPeriodic(15 * 60_000L)
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setPersisted(true)
-            .build());
+        try {
+            js.schedule(new JobInfo.Builder(PERIODIC, new ComponentName(ctx, RefreshJob.class))
+                .setPeriodic(15 * 60_000L)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
+                .build());
+        } catch (RuntimeException ignored) {
+            // izin/kisit sorunu uygulamayi cokertmesin
+        }
     }
 
     public static void runNow(Context ctx, boolean force) {
@@ -42,10 +46,12 @@ public class RefreshJob extends JobService {
         if (js == null) return;
         PersistableBundle ex = new PersistableBundle();
         ex.putBoolean("force", force);
-        js.schedule(new JobInfo.Builder(NOW, new ComponentName(ctx, RefreshJob.class))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setExtras(ex)
-            .build());
+        try {
+            js.schedule(new JobInfo.Builder(NOW, new ComponentName(ctx, RefreshJob.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setExtras(ex)
+                .build());
+        } catch (RuntimeException ignored) {}
     }
 
     /**
