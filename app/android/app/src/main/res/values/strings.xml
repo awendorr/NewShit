@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NewShit</string>
+    <string name="title_activity_main">NewShit</string>
+    <string name="package_name">com.awendorr.newshit</string>
+    <string name="custom_url_scheme">com.awendorr.newshit</string>
+</resources>

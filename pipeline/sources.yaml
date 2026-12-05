@@ -22,6 +22,7 @@ sources:
   - {name: Habertürk, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.haberturk.com/rss"}
   - {name: CNN Türk, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.cnnturk.com/feed/rss/all/news"}
   - {name: Euronews Türkçe, kind: rss, lang: tr, category: dunya, weight: 12, url: "https://tr.euronews.com/rss"}
+  - {name: Milliyet, kind: rss, lang: tr, category: turkiye, weight: 12, url: "https://www.milliyet.com.tr/rss/rssnew/gundemrss.xml"}
 
   # ---------------- Şehit haberleri (Google News araması) ----------------
   - {name: Google Haberler, kind: rss, lang: tr, category: sehitler, weight: 10, url: "https://news.google.com/rss/search?q=%C5%9Fehit+when:2d&hl=tr&gl=TR&ceid=TR:tr", filter: ["şehit"]}
@@ -32,6 +33,7 @@ sources:
   - {name: Hürriyet Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.hurriyet.com.tr/rss/spor"}
   - {name: A Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.aspor.com.tr/rss/anasayfa.xml"}
   - {name: Sabah Spor, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.sabah.com.tr/rss/spor.xml"}
+  - {name: Fotomaç, kind: rss, lang: tr, category: superlig, weight: 10, url: "https://www.fotomac.com.tr/rss/anasayfa.xml"}
   - {name: Google Haberler, kind: rss, lang: tr, category: superlig, weight: 8, url: "https://news.google.com/rss/search?q=%22S%C3%BCper+Lig%22+when:1d&hl=tr&gl=TR&ceid=TR:tr"}
 
   # ---------------- Yapay zeka (Anthropic, OpenAI, Google, Microsoft) ----------------
@@ -55,8 +57,12 @@ sources:
   - {name: Anadolu Ajansı Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 14, url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"}
   - {name: TRT Haber Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 12, url: "https://www.trthaber.com/ekonomi_articles.rss"}
   - {name: Dünya, kind: rss, lang: tr, category: ekonomi_tr, weight: 12, url: "https://www.dunya.com/rss"}
+  - {name: NTV Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 12, url: "https://www.ntv.com.tr/ekonomi.rss"}
+  - {name: Hürriyet Ekonomi, kind: rss, lang: tr, category: ekonomi_tr, weight: 10, url: "https://www.hurriyet.com.tr/rss/ekonomi"}
   - {name: CNBC, kind: rss, lang: en, category: ekonomi_global, weight: 12, url: "https://www.cnbc.com/id/20910258/device/rss/rss.html"}
   - {name: BBC Business, kind: rss, lang: en, category: ekonomi_global, weight: 12, url: "https://feeds.bbci.co.uk/news/business/rss.xml"}
+  - {name: The Guardian Business, kind: rss, lang: en, category: ekonomi_global, weight: 12, url: "https://www.theguardian.com/business/rss"}
+  - {name: MarketWatch, kind: rss, lang: en, category: ekonomi_global, weight: 10, url: "https://feeds.content.dowjones.io/public/rss/mw_topstories"}
 
   # ---------------- Dünya / savaş takibi ----------------
   - {name: Anadolu Ajansı Dünya, kind: rss, lang: tr, category: dunya, weight: 14, url: "https://www.aa.com.tr/tr/rss/default?cat=dunya"}
@@ -76,5 +82,5 @@ sources:
   - {name: Ensonhaber (Telegram), kind: telegram, lang: tr, category: turkiye, weight: 6, url: "https://t.me/ensonhaber"}
   - {name: Kyiv Independent (Telegram), kind: telegram, lang: en, category: savas, weight: 10, url: "https://t.me/kyivindependent_official"}
   - {name: Clash Report, kind: telegram, lang: en, category: savas, weight: 8, url: "https://t.me/clashreport"}
-  - {name: War Monitor, kind: telegram, lang: en, category: savas, weight: 6, url: "https://t.me/warmonitors"}
+  - {name: War Monitor, kind: telegram, lang: en, category: savas, weight: 6, url: "https://t.me/warmonitors", filter: ["breaking"]}
   - {name: Middle East Spectator, kind: telegram, lang: en, category: savas, weight: 6, url: "https://t.me/middle_east_spectator"}

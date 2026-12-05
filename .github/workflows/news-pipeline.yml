@@ -1,26 +1,40 @@
 name: Haber hattı
 
-# Her 30 dakikada bir haberleri toplar, çevirir ve `data` dalına feed.json olarak yayınlar.
+# Haberleri toplar, çevirir ve `data` dalına feed.json olarak yayınlar.
 # Uygulama şuradan okur: https://raw.githubusercontent.com/awendorr/newshit/data/feed.json
+#
+# GitHub'ın zamanlayıcısı (cron) yoğun saatlerde çalıştırmaları saatlerce geciktirebiliyor ya da atlıyor.
+# Bu yüzden main'deki her çalıştırma ~5,5 saat boyunca 10 dakikada bir akışı yeniler, sonunda
+# kendini yeniden başlatır. Cron yalnızca zincir koparsa (ör. bir hata) yedek olarak devreye girer.
 on:
   schedule:
-    - cron: "7,37 * * * *"
-  workflow_dispatch: {}
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      once:
+        description: "Tek tur çalış (döngü yok)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["pipeline/**", ".github/workflows/news-pipeline.yml"]
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: news-pipeline
+  group: news-pipeline-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 350
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
+      # main dışında, push ile ya da "once" seçilerek başlatılırsa tek tur
+      LOOP: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' && !inputs.once && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,42 +51,53 @@ jobs:
         run: python -m pytest -q tests
 
       - name: Önceki çeviri önbelleğini al
-        env:
-          TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
         run: |
           mkdir -p out
           if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
             git archive FETCH_HEAD state 2>/dev/null | tar -x -C out || true
           fi
 
-      - name: Hattı çalıştır
-        working-directory: pipeline
+      - name: Hattı çalıştır ve yayınla (döngü)
         env:
           # İsteğe bağlı: repo Settings > Secrets > Actions altına ANTHROPIC_API_KEY eklenirse çeviri Claude ile yapılır.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NEWSHIT_TRANSLATE_MODEL: ${{ vars.NEWSHIT_TRANSLATE_MODEL }}
-        run: python -u -m newshit.build --out ../out
-
-      - name: Çıktıyı ortak şemaya göre doğrula
+          PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          python -c "import json,jsonschema; jsonschema.validate(json.load(open('out/feed.json')), json.load(open('shared/schema/news.schema.json'))); print('feed.json şemaya uygun')"
+          START=$(date +%s)
+          LIMIT=$((330 * 60))   # 5,5 saat
+          EVERY=$((10 * 60))
+          round=0
+          while :; do
+            round=$((round + 1))
+            T0=$(date +%s)
+            echo "::group::Tur $round ($(date -u +%H:%MZ))"
+            if (cd pipeline && python -u -m newshit.build --out ../out) \
+               && python -c "import json,jsonschema; jsonschema.validate(json.load(open('out/feed.json')), json.load(open('shared/schema/news.schema.json'))); print('feed.json şemaya uygun')"; then
+              rm -rf pub && mkdir pub && cp -r out/. pub/
+              (
+                cd pub
+                git init -q -b "$TARGET"
+                git config user.name "newshit-bot"
+                git config user.email "newshit-bot@users.noreply.github.com"
+                git add -A
+                git commit -qm "feed: $(date -u +%Y-%m-%dT%H:%MZ)"
+                # Tek commit'lik dal: repo büyümesin
+                for i in 1 2 3; do git push -qf "$PUSH_URL" "HEAD:$TARGET" && break; sleep 10; done
+              ) || echo "::warning::Yayınlanamadı (tur $round)"
+            else
+              echo "::warning::Tur $round başarısız, sonraki turda tekrar denenecek"
+            fi
+            echo "::endgroup::"
+            [ "$LOOP" = yes ] || break
+            NOW=$(date +%s)
+            WAIT=$((EVERY - (NOW - T0)))
+            [ $((NOW - START + WAIT + EVERY)) -lt $LIMIT ] || break
+            [ $WAIT -gt 0 ] && sleep $WAIT
+          done
 
-      - name: data dalına yayınla
-        # main -> data (uygulamanın okuduğu), diğer dallar -> data-preview (deneme)
+      - name: Zinciri sürdür (bir sonraki uzun çalıştırmayı başlat)
+        if: always() && env.LOOP == 'yes'
         env:
-          TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
-        run: |
-          cd out
-          git init -q -b "$TARGET"
-          git config user.name "newshit-bot"
-          git config user.email "newshit-bot@users.noreply.github.com"
-          git add -A
-          git commit -qm "feed: $(date -u +%Y-%m-%dT%H:%MZ)"
-          # Tek commit'lik dal: repo büyümesin
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:$TARGET"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: feed
-          path: out/
-          retention-days: 3
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run news-pipeline.yml --repo "${{ github.repository }}" --ref main

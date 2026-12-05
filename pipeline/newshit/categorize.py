@@ -125,7 +125,21 @@ def categorize(title: str, summary: str, hint: str) -> tuple[str, list[str]]:
         if content_superlig == 0 or (OTHER_SPORT_RE.search(text) and not FOOTBALL_RE.search(title_f)):
             best = "superlig"
             tags.append("diger_spor")
+    # "Şehitlerimiz" yalnızca Türkiye'nin şehitleri: yabancı bağlam (Gazze, Suriye, Vietnam...) varsa ve
+    # Türk asker/polis bağlamı yoksa dünyaya
+    if best == "sehitler" and FOREIGN_MARTYR_RE.search(text) and not TR_MARTYR_RE.search(text):
+        best = "dunya"
     return best, tags
+
+
+TR_MARTYR_RE = re.compile(
+    r"\b(mehmetcik|tsk\b|msb\b|milli savunma|pence|pkk|ypg|deas|isid|ozel harekat|komando|"
+    r"piyade|uzman cavus|astsubay|jandarma|turk askeri|askerimiz|askerlerimiz|polisimiz|sehidimiz|sehitlerimiz)"
+)
+FOREIGN_MARTYR_RE = re.compile(
+    r"\b(filistin|gazze|gaza|bati seria|israil|lubnan|hizbullah|hamas|suriye|sam\b|hama|halep|idlib|iran|irak|yemen|"
+    r"husi|vietnam|vi xuyen|tuyen quang|afganistan|pakistan|kesmir|azerbaycan|karabag|devrim lideri|sehadet yildonumu)"
+)
 
 
 def is_breaking(title: str) -> bool:

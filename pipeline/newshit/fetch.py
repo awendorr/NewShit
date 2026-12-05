@@ -5,6 +5,7 @@ import concurrent.futures as cf
 import html
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
@@ -136,10 +137,11 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
         link_el = msg.select_one("a.tgme_widget_message_date")
         if not text_el or not time_el:
             continue
-        text = clean_text(text_el.get_text(" "), 800)
+        raw_text = clean_telegram(text_el.get_text("\n"))
+        text = clean_text(clean_telegram(text_el.get_text(" ")), 800)
         if len(text) < 20:
             continue
-        first_line = re.split(r"(?<=[.!?])\s|\n", text_el.get_text("\n").strip(), maxsplit=1)[0]
+        first_line = re.split(r"(?<=[.!?])\s|\n", raw_text.strip(), maxsplit=1)[0]
         # Baştaki emoji/bayrak/şimşek işaretlerini at
         title = re.sub(r"^[^\w\"'(]+", "", clean_text(first_line, 200)) or re.sub(r"^[^\w\"'(]+", "", text[:200])
         if len(title) < 15:
@@ -171,6 +173,18 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
 
 FETCHERS = {"rss": fetch_rss, "telegram": fetch_telegram}
 
+# Telegram kanallarının mesaj sonuna eklediği reklam, imza ve bağlantılar
+_TG_AD_RE = re.compile(r"(💧\s*)?\S*(rainbet|casino|sportsbook|bahis sitesi|kumarhane|promo ?code)\S*.*$", re.I | re.S)
+_TG_TAIL_RE = re.compile(r"(\s*(🔗|➡️|⤵️)?\s*(https?://\S+|@\w{3,}))+\s*$")
+
+
+def clean_telegram(text: str) -> str:
+    text = _TG_AD_RE.sub("", text)
+    text = re.sub(r"^\s*[—–-]\s*", "", text)
+    for _ in range(3):
+        text = _TG_TAIL_RE.sub("", text)
+    return text.strip()
+
 
 def _matches_filter(item: RawItem, words: list[str] | None) -> bool:
     if not words:
@@ -186,7 +200,16 @@ def fetch_all(sources: list[dict], max_workers: int = 12, timeout: float = 20.0)
     with httpx.Client(headers={"User-Agent": UA}, timeout=timeout, follow_redirects=True) as client:
         def run(src):
             fn = FETCHERS[src.get("kind", "rss")]
-            items = fn(src, client)
+            # Geçici ağ/DNS hatalarında iki kez daha dene
+            for attempt in range(3):
+                try:
+                    items = fn(src, client)
+                    break
+                except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+                    if attempt == 2 or (isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code < 500
+                                        and exc.response.status_code != 429):
+                        raise
+                    time.sleep(2 + attempt * 3)
             return [i for i in items if _matches_filter(i, src.get("filter"))]
 
         with cf.ThreadPoolExecutor(max_workers) as ex:
