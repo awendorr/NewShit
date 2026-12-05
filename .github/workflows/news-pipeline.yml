@@ -1,0 +1,78 @@
+name: Haber hattı
+
+# Her 30 dakikada bir haberleri toplar, çevirir ve `data` dalına feed.json olarak yayınlar.
+# Uygulama şuradan okur: https://raw.githubusercontent.com/awendorr/newshit/data/feed.json
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["pipeline/**", ".github/workflows/news-pipeline.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-pipeline
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - run: pip install -r pipeline/requirements.txt pytest jsonschema
+
+      - name: Testler
+        working-directory: pipeline
+        run: python -m pytest -q tests
+
+      - name: Önceki çeviri önbelleğini al
+        env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
+            git archive FETCH_HEAD state 2>/dev/null | tar -x -C out || true
+          fi
+
+      - name: Hattı çalıştır
+        working-directory: pipeline
+        env:
+          # İsteğe bağlı: repo Settings > Secrets > Actions altına ANTHROPIC_API_KEY eklenirse çeviri Claude ile yapılır.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NEWSHIT_TRANSLATE_MODEL: ${{ vars.NEWSHIT_TRANSLATE_MODEL }}
+        run: python -u -m newshit.build --out ../out
+
+      - name: Çıktıyı ortak şemaya göre doğrula
+        run: |
+          python -c "import json,jsonschema; jsonschema.validate(json.load(open('out/feed.json')), json.load(open('shared/schema/news.schema.json'))); print('feed.json şemaya uygun')"
+
+      - name: data dalına yayınla
+        # main -> data (uygulamanın okuduğu), diğer dallar -> data-preview (deneme)
+        env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'data' || 'data-preview' }}
+        run: |
+          cd out
+          git init -q -b "$TARGET"
+          git config user.name "newshit-bot"
+          git config user.email "newshit-bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "feed: $(date -u +%Y-%m-%dT%H:%MZ)"
+          # Tek commit'lik dal: repo büyümesin
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:$TARGET"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feed
+          path: out/
+          retention-days: 3
