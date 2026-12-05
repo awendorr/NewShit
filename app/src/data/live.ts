@@ -197,5 +197,8 @@ export function formatQuote(q: MarketQuote): string {
 
 /** "SON DAKİKA:" gibi onekleri baslikta tekrar etmemek icin temizler. */
 export function cleanTitle(t: string): string {
-  return t.replace(/^\s*(son\s*dak[iıİI]ka|breaking)\s*[:|!\-–—]*\s*/i, '').replace(/^\p{Extended_Pictographic}+\s*/u, '') || t
+  return t.replace(/^[\s\p{Extended_Pictographic}\u{FE0F}🔴#]*(son\s*dak[iıİI]ka(\s*haber[iıİI]?)?|#?breaking(\s*news)?|güncelleme|\[güncelleme\])\s*[:|!\-–—\]]*\s*/iu, '').replace(/^\p{Extended_Pictographic}+\s*/u, '') || t
 }
+
+/** Su anki akis (React disindan okumak icin; ornegin Super Lig yedegi). */
+export const currentFeed = (): Feed | null => state.feed

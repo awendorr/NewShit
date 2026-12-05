@@ -1,4 +1,4 @@
-export type Screen = 'home' | 'map' | 'detail' | 'feed' | 'channels' | 'channel'
+export type Screen = 'home' | 'map' | 'detail' | 'feed' | 'channels' | 'channel' | 'search' | 'alerts' | 'spor'
 
 export interface DesignProps {
   screen: Screen

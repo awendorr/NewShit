@@ -96,6 +96,14 @@ export interface Feed {
   markets?: MarketQuote[]
   articles: Article[]
   conflict_events: ConflictEvent[]
+  /** Haber hattinin ESPN'den aldigi Super Lig kopyasi (uygulama ESPN'e ulasamazsa yedek) */
+  football?: FeedFootball
+}
+
+export interface FeedFootball {
+  table: { id: string; rank: number; team: string; played: number; wins?: number; draws?: number; losses?: number; gf?: number; ga?: number; gd: number; points: number }[]
+  matches: { id: string; time: string; state: 'pre' | 'in' | 'post'; clock: string; home: string; away: string; hs: number | null; as: number | null }[]
+  fetched_at: string
 }
 
 export const CATEGORIES: Record<CategoryId, { label: string; short: string }> = {

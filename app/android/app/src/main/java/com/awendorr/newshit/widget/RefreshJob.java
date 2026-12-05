@@ -21,16 +21,18 @@ public class RefreshJob extends JobService {
     static final int PERIODIC = 41_001;
     static final int NOW = 41_002;
 
-    static void schedule(Context ctx) {
+    public static void schedule(Context ctx) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
         if (js == null) return;
         if (js.getPendingJob(PERIODIC) != null) return;
         js.schedule(new JobInfo.Builder(PERIODIC, new ComponentName(ctx, RefreshJob.class))
             .setPeriodic(15 * 60_000L)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPersisted(true)
             .build());
     }
 
-    static void runNow(Context ctx, boolean force) {
+    public static void runNow(Context ctx, boolean force) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
         if (js == null) return;
         PersistableBundle ex = new PersistableBundle();
@@ -70,8 +72,16 @@ public class RefreshJob extends JobService {
     }
 
     static void work(Context ctx, boolean force) {
-        if (!Widgets.any(ctx)) {
+        boolean widgets = Widgets.any(ctx);
+        boolean notify = Notifier.enabled(ctx);
+        if (!widgets && !notify) {
             cancelAll(ctx);
+            return;
+        }
+        if (!widgets) {
+            // yalnizca bildirimler: feed'i yenile, yeni haber/gol varsa bildir
+            WidgetData.refreshFeed(ctx, force);
+            Notifier.check(ctx);
             return;
         }
         // once eldeki veriyle ciz (donen basliklar hemen ilerlesin)
@@ -96,5 +106,6 @@ public class RefreshJob extends JobService {
         }
         if (fresh) WidgetData.pruneImages(ctx);
         Widgets.updateAll(ctx);
+        if (notify) Notifier.check(ctx);
     }
 }

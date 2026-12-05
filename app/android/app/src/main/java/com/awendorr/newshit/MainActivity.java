@@ -1,7 +1,9 @@
 package com.awendorr.newshit;
 
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import com.awendorr.newshit.widget.Notifier;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -9,7 +11,25 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppIconPlugin.class);
+        registerPlugin(NotifyPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        handle(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handle(intent);
+    }
+
+    /** Bildirime dokunuldu: ilgili haberi (ya da Super Lig ekranini) ac */
+    private void handle(Intent intent) {
+        if (intent == null) return;
+        String target = intent.getStringExtra(Notifier.EXTRA_ARTICLE);
+        if (target != null) {
+            intent.removeExtra(Notifier.EXTRA_ARTICLE);
+            NotifyPlugin.opened(target);
+        }
     }
 }

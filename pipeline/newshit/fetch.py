@@ -137,10 +137,11 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
         link_el = msg.select_one("a.tgme_widget_message_date")
         if not text_el or not time_el:
             continue
-        text = clean_text(text_el.get_text(" "), 800)
+        raw_text = clean_telegram(text_el.get_text("\n"))
+        text = clean_text(clean_telegram(text_el.get_text(" ")), 800)
         if len(text) < 20:
             continue
-        first_line = re.split(r"(?<=[.!?])\s|\n", text_el.get_text("\n").strip(), maxsplit=1)[0]
+        first_line = re.split(r"(?<=[.!?])\s|\n", raw_text.strip(), maxsplit=1)[0]
         # Baştaki emoji/bayrak/şimşek işaretlerini at
         title = re.sub(r"^[^\w\"'(]+", "", clean_text(first_line, 200)) or re.sub(r"^[^\w\"'(]+", "", text[:200])
         if len(title) < 15:
@@ -171,6 +172,18 @@ def fetch_telegram(src: dict, client: httpx.Client) -> list[RawItem]:
 
 
 FETCHERS = {"rss": fetch_rss, "telegram": fetch_telegram}
+
+# Telegram kanallarının mesaj sonuna eklediği reklam, imza ve bağlantılar
+_TG_AD_RE = re.compile(r"(💧\s*)?\S*(rainbet|casino|sportsbook|bahis sitesi|kumarhane|promo ?code)\S*.*$", re.I | re.S)
+_TG_TAIL_RE = re.compile(r"(\s*(🔗|➡️|⤵️)?\s*(https?://\S+|@\w{3,}))+\s*$")
+
+
+def clean_telegram(text: str) -> str:
+    text = _TG_AD_RE.sub("", text)
+    text = re.sub(r"^\s*[—–-]\s*", "", text)
+    for _ in range(3):
+        text = _TG_TAIL_RE.sub("", text)
+    return text.strip()
 
 
 def _matches_filter(item: RawItem, words: list[str] | None) -> bool:

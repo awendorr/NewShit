@@ -2,10 +2,12 @@
 // Puan durumu, bu haftanin maclari (canli dakikasiyla) ve ilk siralardaki takimlarin formu.
 // Ana ekran widget'lari da ayni kaynagi kullanir (android/.../widget/WidgetData.java).
 import { useEffect, useState } from 'react'
+import { currentFeed } from './live'
+import type { FeedFootball } from './types'
 
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/'
 const STANDINGS_URL = 'https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings'
-const CACHE_KEY = 'newshit.superlig.v1'
+const CACHE_KEY = 'newshit.superlig.v2'
 
 export interface LigRow {
   id: string
@@ -15,6 +17,11 @@ export interface LigRow {
   played: number
   points: number
   gd: number
+  wins: number
+  draws: number
+  losses: number
+  gf: number
+  ga: number
   /** son 5 lig maci, eskiden yeniye: G / B / M */
   form: string
 }
@@ -35,6 +42,8 @@ export interface SuperLig {
   table: LigRow[]
   matches: LigMatch[]
   fetchedAt: number
+  /** ESPN'e ulasilamadi, haber hattinin kopyasi gosteriliyor */
+  fallback?: boolean
 }
 
 // Takim adlari (ESPN Ingilizce yaziyor) -> Turkce ad ve kisaltma
@@ -99,9 +108,15 @@ function toMatch(e: any): LigMatch | null {
 }
 
 async function getJson(url: string): Promise<any> {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  return r.json()
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 12_000)
+  try {
+    const r = await fetch(url, { signal: ctl.signal })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return await r.json()
+  } finally {
+    clearTimeout(t)
+  }
 }
 
 const ymd = (t: number) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }).replace(/-/g, '')
@@ -120,14 +135,20 @@ export async function loadSuperLig(): Promise<SuperLig> {
       played: stat('gamesPlayed'),
       points: stat('points'),
       gd: stat('pointDifferential'),
+      wins: stat('wins'),
+      draws: stat('ties'),
+      losses: stat('losses'),
+      gf: stat('pointsFor'),
+      ga: stat('pointsAgainst'),
       form: '',
     }
   })
   table.sort((a, b) => a.rank - b.rank)
 
-  // bu hafta: bugun +-3 gun (ESPN tarih araligi kabul etmiyor, gun gun)
+  if (!table.length) throw new Error('puan durumu bos')
+  // gecen haftadan onumuzdeki haftaya (ESPN tarih araligi kabul etmiyor, gun gun)
   const now = Date.now()
-  const days = [-3, -2, -1, 0, 1, 2, 3]
+  const days = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7]
   const boards = await Promise.allSettled(
     days.map((d) => getJson(d === 0 ? `${BASE}scoreboard` : `${BASE}scoreboard?dates=${ymd(now + d * 86_400_000)}`)),
   )
@@ -145,9 +166,9 @@ export async function loadSuperLig(): Promise<SuperLig> {
   }
   matches.sort((a, b) => a.time - b.time)
 
-  // ilk 4 takimin formu (son 5 lig maci)
+  // ilk 6 takimin formu (son 5 lig maci)
   await Promise.allSettled(
-    table.slice(0, 4).map(async (row) => {
+    table.slice(0, 6).map(async (row) => {
       const sc = await getJson(`${BASE}teams/${row.id}/schedule`)
       const done = ((sc?.events ?? []) as any[])
         .map(toMatch)
@@ -167,6 +188,21 @@ export async function loadSuperLig(): Promise<SuperLig> {
   return { table, matches, fetchedAt: now }
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** Haber hattinin feed.json'a koydugu kopya: ESPN'e telefondan ulasilamazsa kullanilir. */
+export function fromFeed(fb: FeedFootball | undefined): SuperLig | null {
+  if (!fb?.table?.length) return null
+  const table: LigRow[] = fb.table.map((r) => {
+    const { team, short } = teamName(r.team)
+    return {
+      id: r.id, rank: r.rank, team, short, played: r.played, points: r.points, gd: r.gd,
+      wins: r.wins ?? 0, draws: r.draws ?? 0, losses: r.losses ?? 0, gf: r.gf ?? 0, ga: r.ga ?? 0, form: '',
+    }
+  })
+  const matches: LigMatch[] = fb.matches.map((m) => ({ ...m, time: Date.parse(m.time) }))
+  // form icin yeterli gecmis mac yok: yedek veride gosterilmez
+  return { table, matches, fetchedAt: Date.parse(fb.fetched_at) || Date.now(), fallback: true }
+}
 
 function readCache(): SuperLig | null {
   try {
@@ -193,18 +229,21 @@ export function useSuperLig(): { data: SuperLig | null; error: boolean } {
         })
         const d = await inflight
         if (!alive) return
-        setData(d)
-        setError(false)
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(d))
         } catch {
           /* depolama dolu */
         }
+        setData(d)
+        setError(false)
         const live = d.matches.some((m) => m.state === 'in')
         timer = setTimeout(tick, live ? 60_000 : 10 * 60_000)
       } catch {
         if (!alive) return
-        setError(true)
+        // ESPN'e ulasilamadi: onbellek yoksa ya da eskiyse haber hattinin kopyasini goster
+        const fb = fromFeed(currentFeed()?.football)
+        setData((cur) => (fb && (!cur || cur.fetchedAt < fb.fetchedAt) ? fb : cur))
+        setError(!fb)
         timer = setTimeout(tick, 60_000)
       }
     }

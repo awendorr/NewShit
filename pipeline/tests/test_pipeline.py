@@ -108,3 +108,15 @@ def test_sample_feed_matches_shared_schema():
     root = Path(__file__).resolve().parents[2] / "shared"
     schema = json.loads((root / "schema" / "news.schema.json").read_text("utf-8"))
     jsonschema.validate(json.loads((root / "sample" / "feed.json").read_text("utf-8")), schema)
+
+
+def test_martyr_category_only_for_turkey():
+    assert cat.categorize("Pençe-Kilit bölgesinde 2 asker şehit oldu", "", "sehitler")[0] == "sehitler"
+    assert cat.categorize("Gazze'de İsrail saldırısında 3 Filistinli şehit oldu", "", "sehitler")[0] == "dunya"
+
+
+def test_telegram_ads_removed():
+    from newshit.fetch import clean_telegram
+    t = clean_telegram("⚡ #BREAKING US strike 💧 Rainbet.com the #1 Non-KYC Crypto Casino & Sportsbook @rainbetcom +18")
+    assert t == "⚡ #BREAKING US strike"
+    assert clean_telegram("Erdoğan kabul etti 🔗 http://v.aa.com.tr/1") == "Erdoğan kabul etti"

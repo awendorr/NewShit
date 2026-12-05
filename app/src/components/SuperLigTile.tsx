@@ -30,7 +30,7 @@ export function SuperLigTile({ className, style, onOpen }: { className: string; 
           </span>
         )}
         <button onClick={onOpen} className="ml-auto text-[11.5px] text-(--mute)">
-          Kanala git
+          Tümü ›
         </button>
       </div>
 

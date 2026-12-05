@@ -16,17 +16,10 @@ import { LogoHorizontal } from '../components/Logo'
 import { syncAppIcon } from '../native/appIcon'
 import { ACCENT_PRESETS, THEMES, inkOn, themeVars, withAccent, type Theme } from './themes'
 import type { DesignProps, Screen } from './types'
-
-const spring = { type: 'spring', stiffness: 100, damping: 20 } as const
-const tile = 'rounded-[1.6rem] bg-(--surface) border border-(--line) shadow-[0_20px_40px_-20px_rgba(0,0,0,0.12)]'
-const glass = 'bg-white/[0.08] backdrop-blur-xl border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
-
-const CH_ORDER: CategoryId[] = ['sehitler', 'savas', 'turkiye', 'siyaset', 'ekonomi_tr', 'superlig', 'yapay_zeka', 'ekonomi_global', 'teknoloji']
-const CH_COLORS: Record<CategoryId, string> = {
-  savas: '#C2410C', sehitler: '#B91C1C', superlig: '#15803D', yapay_zeka: '#2563EB', teknoloji: '#0E7490',
-  turkiye: '#9F1239', siyaset: '#57534E', ekonomi_tr: '#A16207', ekonomi_global: '#4D7C0F', dunya: '#334155',
-}
+import { CH_COLORS, CH_ORDER, Img, dayLabel, glass, hhmm, spring, tile } from './ui'
+import { AlertsScreen, DigestSheet, SearchScreen, SporScreen, alertsOf } from './Ekranlar'
+import { toggleMuted, toggleSaved, usePrefs } from '../data/prefs'
+import { onNotificationOpen } from '../native/notify'
 
 const DEFAULT_THEME = 'gece'
 
@@ -73,7 +66,17 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
   const tab: Screen = screen === 'channel' ? 'channels' : screen
   const live = useLive()
   const f = live.feed
-  const showDock = !!f && screen !== 'detail' && screen !== 'channel'
+  const showDock = !!f && ['home', 'feed', 'channels', 'map'].includes(screen)
+  const back = () => (window.history.length > 1 ? window.history.back() : go('home'))
+  // Bildirime dokunuldu: haberi ya da Super Lig ekranini ac
+  useEffect(
+    () =>
+      onNotificationOpen((t) => {
+        if (t === 'spor') go('spor')
+        else void refresh().finally(() => go('detail', t))
+      }),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   return (
     <div className="relative h-full overflow-hidden font-sans" style={themeVars(theme)}>
@@ -81,9 +84,12 @@ export default function Birlesik({ screen, articleId, go }: DesignProps) {
       {f && screen === 'home' && <Pano f={f} live={live} go={go} theme={theme} openThemes={() => setPicker(true)} />}
       {f && screen === 'feed' && <FeedScreen f={f} go={go} />}
       {f && screen === 'channels' && <Channels f={f} go={go} />}
-      {f && screen === 'channel' && <ChannelThread f={f} cat={(articleId as CategoryId) ?? 'savas'} go={go} />}
+      {f && screen === 'channel' && <ChannelThread f={f} cat={(articleId as CategoryId) ?? 'savas'} go={go} back={back} />}
       {f && screen === 'map' && <Cephe f={f} go={go} theme={theme} />}
-      {f && screen === 'detail' && <Detail f={f} id={articleId} go={go} />}
+      {f && screen === 'detail' && <Detail f={f} id={articleId} go={go} back={back} />}
+      {f && screen === 'search' && <SearchScreen f={f} go={go} back={back} />}
+      {f && screen === 'alerts' && <AlertsScreen f={f} go={go} back={back} />}
+      {f && screen === 'spor' && <SporScreen f={f} go={go} back={back} />}
 
       {showDock && (
         <nav className="pb-safe absolute inset-x-0 bottom-0 z-20 flex justify-center">
@@ -143,18 +149,6 @@ function Gate({ live, theme }: { live: LiveState; theme: Theme }) {
       </div>
     </div>
   )
-}
-
-/** Uzak gorsel: yuklenemezse kategori renginde bir zemin gosterir. */
-function Img({ src, cat, className, onClick }: { src?: string; cat: CategoryId; className?: string; onClick?: () => void }) {
-  const [bad, setBad] = useState(false)
-  if (!src || bad)
-    return (
-      <div onClick={onClick} className={`${className ?? ''} grid place-items-center`} style={{ background: `linear-gradient(135deg, ${CH_COLORS[cat]}, #09090B)` }}>
-        <span className="text-[13px] font-semibold tracking-wide text-white/70 uppercase">{CATEGORIES[cat].label}</span>
-      </div>
-    )
-  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} onClick={onClick} className={className} />
 }
 
 const updatedLabel = (live: LiveState, f: Feed) => {
@@ -253,6 +247,8 @@ function Pano({ f, live, go, theme, openThemes }: { f: Feed; live: LiveState; go
   const fronts = conflictsOf(events)
   const ov = overviewOf(events)
   const markets = f.markets ?? []
+  const prefs = usePrefs()
+  const unread = alertsOf(f, prefs.muted).some((a) => +new Date(a.published_at) > prefs.alertsSeen)
   return (
     <div className="no-scrollbar h-full overflow-y-auto pb-28">
       <div className="pt-safe px-4">
@@ -271,12 +267,12 @@ function Pano({ f, live, go, theme, openThemes }: { f: Feed; live: LiveState; go
           <IconBtn label="Tema" onClick={openThemes}>
             <Palette size={19} />
           </IconBtn>
-          <IconBtn label="Ara">
+          <IconBtn label="Ara" onClick={() => go('search')}>
             <MagnifyingGlass size={19} />
           </IconBtn>
-          <IconBtn label="Bildirimler">
+          <IconBtn label="Bildirimler" onClick={() => go('alerts')}>
             <Bell size={19} />
-            <span className="absolute top-2.5 right-3 size-2 rounded-full" style={{ background: 'var(--acc)' }} />
+            {unread && <span className="absolute top-2.5 right-3 size-2 rounded-full" style={{ background: 'var(--acc)' }} />}
           </IconBtn>
         </header>
 
@@ -322,6 +318,9 @@ function Pano({ f, live, go, theme, openThemes }: { f: Feed; live: LiveState; go
               </p>
             </div>
           </button>}
+
+          {/* Super Lig: canli veri (data/football.ts) */}
+          <SuperLigTile className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 5 }} onOpen={() => go('spor')} />
 
           <button onClick={() => go('map')} className={`${tile} rise row-span-2 overflow-hidden text-left`} style={{ ['--i' as string]: 1 }}>
             <div className="flex items-center justify-between px-4 pt-4">
@@ -381,8 +380,6 @@ function Pano({ f, live, go, theme, openThemes }: { f: Feed; live: LiveState; go
             </div>
           </button>
 
-          {/* Super Lig: canli veri (data/football.ts) */}
-          <SuperLigTile className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 5 }} onOpen={() => go('channel', 'superlig')} />
 
           <div className={`${tile} rise col-span-2 p-4`} style={{ ['--i' as string]: 6 }}>
             <div className="flex items-center gap-2">
@@ -422,9 +419,12 @@ function FeedScreen({ f, go }: { f: Feed; go: DesignProps['go'] }) {
     { k: 'savas', l: 'Cephe' },
     { k: 'turkiye', l: 'Gündem' },
     { k: 'superlig', l: 'Spor' },
+    { k: 'dunya', l: 'Dünya' },
+    { k: 'ekonomi_tr', l: 'Ekonomi' },
     { k: 'yapay_zeka', l: 'YZ' },
   ]
-  const items = byPriority(f).filter((a) => a.image_url && (tab === 'all' || a.category === tab)).slice(0, 80)
+  const muted = usePrefs().muted
+  const items = byPriority(f).filter((a) => a.image_url && (tab === 'all' ? !muted.includes(a.category) : a.category === tab)).slice(0, 120)
   return (
     <div className="absolute inset-0 bg-zinc-950 text-white">
       <header className="pt-safe pointer-events-none absolute inset-x-0 top-0 z-10 px-4">
@@ -449,7 +449,7 @@ function FeedScreen({ f, go }: { f: Feed; go: DesignProps['go'] }) {
 
 function FeedCard({ a, index, total, go }: { a: Article; index: number; total: number; go: DesignProps['go'] }) {
   const [orig, setOrig] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const saved = usePrefs().saved.some((x) => x.id === a.id)
   const dots = Math.min(total, 7)
   const cur = Math.min(index, dots - 1)
   return (
@@ -462,7 +462,7 @@ function FeedCard({ a, index, total, go }: { a: Article; index: number; total: n
         ))}
       </div>
       <div className="absolute right-4 bottom-28 flex flex-col items-center gap-5">
-        <Rail onClick={() => setSaved((s) => !s)} label={saved ? 'Kaydedildi' : 'Kaydet'}>
+        <Rail onClick={() => toggleSaved(a)} label={saved ? 'Kaydedildi' : 'Kaydet'}>
           <BookmarkSimple size={24} weight={saved ? 'fill' : 'regular'} style={{ color: saved ? 'var(--acc)' : undefined }} />
         </Rail>
         <Rail label="Paylaş" onClick={() => share(a)}>
@@ -531,9 +531,9 @@ function Channels({ f, go }: { f: Feed; go: DesignProps['go'] }) {
           <h1 className="text-[28px] font-semibold tracking-tight">Kanallar</h1>
           <span className="text-[12px] text-(--mute)">{f.articles.length} haber</span>
         </div>
-        <div className="mt-2 flex items-center gap-2 rounded-xl bg-(--surface2) px-3 py-2 text-[14px] text-(--mute)">
+        <button onClick={() => go('search')} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-(--surface2) px-3 py-2 text-left text-[14px] text-(--mute)">
           <MagnifyingGlass size={16} /> Haberlerde ara
-        </div>
+        </button>
       </header>
       <ul className="mx-3 overflow-hidden rounded-[1.4rem] border border-(--line) bg-(--surface)">
         {CH_ORDER.map((c, i) => {
@@ -571,17 +571,19 @@ function Channels({ f, go }: { f: Feed; go: DesignProps['go'] }) {
   )
 }
 
-function ChannelThread({ f, cat, go }: { f: Feed; cat: CategoryId; go: DesignProps['go'] }) {
-  const items = inCategory(f, cat).slice(0, 40).reverse()
+function ChannelThread({ f, cat, go, back }: { f: Feed; cat: CategoryId; go: DesignProps['go']; back: () => void }) {
+  const items = inCategory(f, cat).slice(0, 80).reverse()
+  const muted = usePrefs().muted.includes(cat)
+  const [digest, setDigest] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
     if (el) el.scrollTop = el.scrollHeight
   }, [cat])
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <header className="pt-safe flex items-center gap-3 border-b border-(--line) bg-(--surface) px-3 pb-2">
-        <button onClick={() => go('channels')} className="grid size-9 place-items-center" aria-label="Geri" style={{ color: 'var(--acc)' }}>
+        <button onClick={back} className="grid size-9 place-items-center" aria-label="Geri" style={{ color: 'var(--acc)' }}>
           <ArrowLeft size={22} />
         </button>
         <span className="grid size-9 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: CH_COLORS[cat] }}>
@@ -609,12 +611,19 @@ function ChannelThread({ f, cat, go }: { f: Feed; cat: CategoryId; go: DesignPro
         })}
       </div>
       <div className="pb-safe flex gap-2 border-t border-(--line) bg-(--surface) px-3 pt-2">
-        {['Özetle', 'Akışta aç', 'Sessize al'].map((t) => (
-          <button key={t} onClick={() => t === 'Akışta aç' && go('feed')} className="flex-1 rounded-full border border-(--line) py-2 text-[12.5px] font-medium active:scale-[0.97]" style={{ color: 'var(--acc)' }}>
+        {(
+          [
+            ['Özetle', () => setDigest(true)],
+            [cat === 'superlig' ? 'Maçlar' : 'Akışta aç', () => go(cat === 'superlig' ? 'spor' : 'feed')],
+            [muted ? 'Sesi aç' : 'Sessize al', () => toggleMuted(cat)],
+          ] as const
+        ).map(([t, fn]) => (
+          <button key={t} onClick={fn} className="flex-1 rounded-full border border-(--line) py-2 text-[12.5px] font-medium active:scale-[0.97]" style={{ color: 'var(--acc)' }}>
             {t}
           </button>
         ))}
       </div>
+      <AnimatePresence>{digest && <DigestSheet f={f} cat={cat} go={go} onClose={() => setDigest(false)} />}</AnimatePresence>
     </div>
   )
 }
@@ -715,8 +724,10 @@ function Cephe({ f, go, theme }: { f: Feed; go: DesignProps['go']; theme: Theme 
 
 /* ---------------- Detay ---------------- */
 
-function Detail({ f, id, go }: { f: Feed; id?: string; go: DesignProps['go'] }) {
-  const a = findArticle(f, id)
+function Detail({ f, id, go, back }: { f: Feed; id?: string; go: DesignProps['go']; back: () => void }) {
+  const prefs = usePrefs()
+  const a = findArticle(f, id) ?? prefs.saved.find((x) => x.id === id)
+  const saved = !!a && prefs.saved.some((x) => x.id === a.id)
   if (!a)
     return (
       <div className="pt-safe grid h-full place-items-center px-10 text-center">
@@ -736,12 +747,17 @@ function Detail({ f, id, go }: { f: Feed; id?: string; go: DesignProps['go'] }) 
         <Img src={a.image_url} cat={a.category} className="size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 to-transparent" />
         <div className="pt-safe absolute inset-x-4 top-0 mt-2 flex justify-between text-white">
-          <button onClick={() => go('home')} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Geri">
+          <button onClick={back} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Geri">
             <ArrowLeft size={20} />
           </button>
-          <button onClick={() => share(a)} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Paylaş">
-            <ShareFat size={19} />
-          </button>
+          <span className="flex gap-2">
+            <button onClick={() => toggleSaved(a)} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label={saved ? 'Kaydedildi' : 'Kaydet'}>
+              <BookmarkSimple size={19} weight={saved ? 'fill' : 'regular'} />
+            </button>
+            <button onClick={() => share(a)} className={`grid size-10 place-items-center rounded-full ${glass}`} aria-label="Paylaş">
+              <ShareFat size={19} />
+            </button>
+          </span>
         </div>
       </div>
       <motion.article initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={spring} className="relative -mt-8 rounded-t-[2rem] bg-(--bg) px-5 pt-6 pb-16">
@@ -801,14 +817,6 @@ const EVENT_LABEL: Record<string, string> = { saldiri: 'saldırı', catisma: 'ç
 
 function newestByTime<T extends { occurred_at: string }>(xs: T[]): T[] {
   return [...xs].sort((a, b) => +new Date(b.occurred_at) - +new Date(a.occurred_at))
-}
-
-function dayLabel(iso: string): string {
-  const fmt = (d: Date) => d.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })
-  const d = new Date(iso)
-  if (fmt(d) === fmt(new Date())) return 'Bugün'
-  if (fmt(d) === fmt(new Date(Date.now() - 864e5))) return 'Dün'
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' })
 }
 
 function share(a: Article) {
