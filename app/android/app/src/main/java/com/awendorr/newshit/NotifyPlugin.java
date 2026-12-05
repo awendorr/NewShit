@@ -96,6 +96,20 @@ public class NotifyPlugin extends Plugin {
         call.resolve(o);
     }
 
+    /** Uygulamanin indirdigi feed ve Super Lig verisini ana ekran widget'larina aktarir */
+    @PluginMethod
+    public void pushWidgetData(PluginCall call) {
+        final String feed = call.getString("feed");
+        final String football = call.getString("football");
+        final android.content.Context ctx = getContext().getApplicationContext();
+        new Thread(() -> {
+            if (com.awendorr.newshit.widget.WidgetData.acceptFromApp(ctx, feed, football)) {
+                com.awendorr.newshit.widget.Widgets.updateAll(ctx);
+            }
+        }, "newshit-widget-push").start();
+        call.resolve();
+    }
+
     @PluginMethod
     public void consumeOpen(PluginCall call) {
         JSObject o = new JSObject();

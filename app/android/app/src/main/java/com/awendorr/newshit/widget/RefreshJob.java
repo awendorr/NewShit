@@ -18,12 +18,17 @@ import java.util.Set;
  */
 public class RefreshJob extends JobService {
 
-    static final int PERIODIC = 41_001;
-    static final int NOW = 41_002;
+    // Eski surumlerdeki isler (41_001/41_002) ag kosulu olmadan kuruluyordu. Android, ag kosulu
+    // olmayan arka plan islerine (Doze / uygulama bekleme modu) internet vermeyebiliyor; bu yuzden
+    // widget'lar hic veri alamiyordu. Yeni kimliklerle ag kosullu kurulur, eskiler silinir.
+    static final int PERIODIC = 41_011;
+    static final int NOW = 41_012;
+    private static final int[] OLD = {41_001, 41_002};
 
     public static void schedule(Context ctx) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
         if (js == null) return;
+        for (int old : OLD) js.cancel(old);
         if (js.getPendingJob(PERIODIC) != null) return;
         js.schedule(new JobInfo.Builder(PERIODIC, new ComponentName(ctx, RefreshJob.class))
             .setPeriodic(15 * 60_000L)
@@ -38,9 +43,24 @@ public class RefreshJob extends JobService {
         PersistableBundle ex = new PersistableBundle();
         ex.putBoolean("force", force);
         js.schedule(new JobInfo.Builder(NOW, new ComponentName(ctx, RefreshJob.class))
-            .setOverrideDeadline(1_000)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setExtras(ex)
             .build());
+    }
+
+    /**
+     * Uygulama on plandayken (internet kesin acik) widget verisini hemen yeniler. Arka plan isi
+     * telefonun pil tasarrufu yuzunden gecikse de uygulama her acildiginda widget'lar dolar.
+     */
+    public static void refreshFromApp(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        if (!Widgets.any(app) && !Notifier.enabled(app)) return;
+        schedule(app);
+        new Thread(() -> {
+            try {
+                work(app, false);
+            } catch (Throwable ignored) {}
+        }, "newshit-widget-app").start();
     }
 
     static void cancelAll(Context ctx) {
@@ -48,6 +68,7 @@ public class RefreshJob extends JobService {
         if (js != null) {
             js.cancel(PERIODIC);
             js.cancel(NOW);
+            for (int old : OLD) js.cancel(old);
         }
     }
 

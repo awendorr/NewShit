@@ -379,6 +379,54 @@ public final class WidgetData {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Uygulamanin (WebView) zaten indirdigi veriyi widget'lara aktarir. Arka plan isi internete
+     * cikamasa bile uygulama acildiginda widget'lar dolar. feedJson: feed.json'un aynisi;
+     * footballJson: widget_football.json bicimi (table + events). Yeni bir sey yazildiysa true.
+     */
+    public static synchronized boolean acceptFromApp(Context ctx, String feedJson, String footballJson) {
+        boolean changed = false;
+        try {
+            if (feedJson != null && !feedJson.isEmpty()) {
+                JSONObject o = new JSONObject(feedJson);
+                JSONArray arts = o.optJSONArray("articles");
+                File f = new File(ctx.getFilesDir(), "widget_feed.json");
+                long cur = 0;
+                if (f.exists()) {
+                    try {
+                        cur = parseTime(new JSONObject(readFile(f)).optString("generated_at"));
+                    } catch (Exception ignored) {}
+                }
+                if (arts != null && arts.length() > 0 && parseTime(o.optString("generated_at")) > cur) {
+                    writeFile(f, feedJson.getBytes(StandardCharsets.UTF_8));
+                    recordHistory(ctx, o.optJSONArray("markets"));
+                    changed = true;
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            if (footballJson != null && !footballJson.isEmpty()) {
+                JSONObject o = new JSONObject(footballJson);
+                File f = new File(ctx.getFilesDir(), "widget_football.json");
+                JSONObject old = null;
+                if (f.exists()) {
+                    try {
+                        old = new JSONObject(readFile(f));
+                    } catch (Exception ignored) {}
+                }
+                long fetched = o.optLong("_fetched");
+                if (o.optJSONArray("table") != null && o.optJSONArray("table").length() > 0
+                    && (old == null || old.optLong("_fetched") < fetched)) {
+                    // takim fiksturleri yalnizca arka plan isinde indirilir: eskisini koru
+                    if (old != null && old.has("teamEvents")) o.put("teamEvents", old.optJSONObject("teamEvents"));
+                    writeFile(f, o.toString().getBytes(StandardCharsets.UTF_8));
+                    changed = true;
+                }
+            }
+        } catch (Exception ignored) {}
+        return changed;
+    }
+
     /** Canli mac var mi ya da 2 saat icinde baslayacak/bitmis mac var mi */
     private static boolean matchTime(JSONArray events) {
         if (events == null) return false;

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { currentFeed } from './live'
 import type { FeedFootball } from './types'
+import { pushWidgetData } from '../native/notify'
 
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/'
 const STANDINGS_URL = 'https://site.api.espn.com/apis/v2/sports/soccer/tur.1/standings'
@@ -204,6 +205,15 @@ export function fromFeed(fb: FeedFootball | undefined): SuperLig | null {
   return { table, matches, fetchedAt: Date.parse(fb.fetched_at) || Date.now(), fallback: true }
 }
 
+/** Android widget'larinin bicimi (WidgetData.parseFootball) */
+function toWidget(d: SuperLig) {
+  return {
+    _fetched: d.fetchedAt,
+    table: d.table.map((r) => ({ id: r.id, name: r.team, rank: r.rank, points: r.points, played: r.played })),
+    events: d.matches.map((m) => ({ id: m.id, home: m.home, away: m.away, state: m.state, clock: m.clock, time: m.time, hs: m.hs, as: m.as })),
+  }
+}
+
 function readCache(): SuperLig | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY)
@@ -236,6 +246,7 @@ export function useSuperLig(): { data: SuperLig | null; error: boolean } {
         }
         setData(d)
         setError(false)
+        pushWidgetData({ football: toWidget(d) })
         const live = d.matches.some((m) => m.state === 'in')
         timer = setTimeout(tick, live ? 60_000 : 10 * 60_000)
       } catch {
@@ -243,6 +254,7 @@ export function useSuperLig(): { data: SuperLig | null; error: boolean } {
         // ESPN'e ulasilamadi: onbellek yoksa ya da eskiyse haber hattinin kopyasini goster
         const fb = fromFeed(currentFeed()?.football)
         setData((cur) => (fb && (!cur || cur.fetchedAt < fb.fetchedAt) ? fb : cur))
+        if (fb) pushWidgetData({ football: toWidget(fb) })
         setError(!fb)
         timer = setTimeout(tick, 60_000)
       }

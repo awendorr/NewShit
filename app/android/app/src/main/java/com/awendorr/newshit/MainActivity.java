@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.awendorr.newshit.widget.Notifier;
+import com.awendorr.newshit.widget.RefreshJob;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -15,6 +16,13 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         handle(getIntent());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // ana ekran widget'larini uygulama acikken (internet kesin varken) doldur
+        RefreshJob.refreshFromApp(this);
     }
 
     @Override

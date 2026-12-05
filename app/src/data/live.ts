@@ -1,6 +1,7 @@
 // Canli veri katmani: haber hattinin yayinladigi feed.json dosyasini ceker, cihazda onbellekler
 // ve duzenli yeniler. Widget'larin (Android) okudugu adreslerle ayni sirayi kullanir.
 import { useSyncExternalStore } from 'react'
+import { pushWidgetData } from '../native/notify'
 import type { Article, CategoryId, Conflict, ConflictEvent, Feed, MarketQuote } from './types'
 
 export const FEED_URLS = [
@@ -95,6 +96,7 @@ export function refresh(): Promise<void> {
       const newest = ok.sort((a, b) => +new Date(b.generated_at) - +new Date(a.generated_at))[0]
       const now = Date.now()
       writeCache(newest, now)
+      pushWidgetData({ feed: newest })
       set({ feed: normalize(newest), status: 'ready', fetchedAt: now, refreshing: false, error: undefined })
     } else {
       const err = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
@@ -112,6 +114,7 @@ function start() {
   started = true
   const stale = !state.fetchedAt || Date.now() - state.fetchedAt > 60_000
   if (stale) void refresh()
+  else if (state.feed) pushWidgetData({ feed: cached?.feed })
   setInterval(() => document.visibilityState === 'visible' && void refresh(), REFRESH_MS)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (!state.fetchedAt || Date.now() - state.fetchedAt > 2 * 60_000)) void refresh()

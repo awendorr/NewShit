@@ -18,6 +18,7 @@ interface NotifyPlugin {
   openSettings(): Promise<void>
   test(): Promise<{ sent: boolean }>
   consumeOpen(): Promise<{ target?: string | null }>
+  pushWidgetData(o: { feed?: string; football?: string }): Promise<void>
   addListener(ev: 'open', cb: (e: { target: string }) => void): Promise<PluginListenerHandle>
 }
 
@@ -84,4 +85,14 @@ export function onNotificationOpen(cb: (target: string) => void): () => void {
     alive = false
     void h?.remove()
   }
+}
+
+/** Uygulamanin indirdigi veriyi ana ekran widget'larina aktarir (widget'lar arka planda internete cikamasa da dolsun). */
+export function pushWidgetData(o: { feed?: unknown; football?: unknown }) {
+  if (!nativeNotify) return
+  const feed = o.feed ? JSON.stringify(o.feed) : undefined
+  const football = o.football ? JSON.stringify(o.football) : undefined
+  Notify.pushWidgetData({ feed, football }).catch(() => {
+    /* eski APK */
+  })
 }
