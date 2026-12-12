@@ -1,0 +1,300 @@
+{
+ "generated_at": "2026-12-12T11:26:12Z",
+ "sources": [
+  {
+   "name": "BBC Türkçe",
+   "ok": true,
+   "count": 17
+  },
+  {
+   "name": "Sözcü",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "Cumhuriyet",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "Sabah",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "DW Türkçe",
+   "ok": true,
+   "count": 15
+  },
+  {
+   "name": "Euronews Türkçe",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "NTV",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "CNN Türk",
+   "ok": true,
+   "count": 35
+  },
+  {
+   "name": "Google Haberler",
+   "ok": true,
+   "count": 92
+  },
+  {
+   "name": "TRT Haber",
+   "ok": true,
+   "count": 60
+  },
+  {
+   "name": "TRT Haber",
+   "ok": true,
+   "count": 60
+  },
+  {
+   "name": "Sabah Spor",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "TRT Haber",
+   "ok": true,
+   "count": 60
+  },
+  {
+   "name": "A Spor",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "Hürriyet Spor",
+   "ok": true,
+   "count": 84
+  },
+  {
+   "name": "Habertürk",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "TRT Spor",
+   "ok": true,
+   "count": 60
+  },
+  {
+   "name": "Hürriyet",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "Anthropic",
+   "ok": true,
+   "count": 293
+  },
+  {
+   "name": "The Verge AI",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "Microsoft Source",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "Google Haberler",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "Google DeepMind",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "Google AI Blog",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "TechCrunch AI",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Microsoft",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "Ars Technica",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "The Guardian AI",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "OpenAI",
+   "ok": true,
+   "count": 1459
+  },
+  {
+   "name": "Google News (AI)",
+   "ok": true,
+   "count": 100
+  },
+  {
+   "name": "CNBC",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "BBC Business",
+   "ok": true,
+   "count": 54
+  },
+  {
+   "name": "Dünya",
+   "ok": true,
+   "count": 25
+  },
+  {
+   "name": "BBC World",
+   "ok": true,
+   "count": 29
+  },
+  {
+   "name": "Al Jazeera",
+   "ok": true,
+   "count": 25
+  },
+  {
+   "name": "NTV Dünya",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "ShiftDelete",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "The Guardian Orta Doğu",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Anadolu Ajansı",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "The Guardian Ukrayna",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Anadolu Ajansı Spor",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "TRT Haber Ekonomi",
+   "ok": true,
+   "count": 60
+  },
+  {
+   "name": "Anadolu Ajansı",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "Kyiv Independent",
+   "ok": true,
+   "count": 15
+  },
+  {
+   "name": "Daily Sabah",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "Bloomberg HT",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "Anadolu Ajansı Ekonomi",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "Hacker News",
+   "ok": true,
+   "count": 8
+  },
+  {
+   "name": "Webtekno",
+   "ok": true,
+   "count": 50
+  },
+  {
+   "name": "Anadolu Ajansı Dünya",
+   "ok": true,
+   "count": 30
+  },
+  {
+   "name": "BPT",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "name": "Yeni Şafak (Telegram)",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Anadolu Ajansı (Telegram)",
+   "ok": true,
+   "count": 16
+  },
+  {
+   "name": "Ensonhaber (Telegram)",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Haberler Son Dakika",
+   "ok": true,
+   "count": 18
+  },
+  {
+   "name": "Kyiv Independent (Telegram)",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "Clash Report",
+   "ok": true,
+   "count": 16
+  },
+  {
+   "name": "War Monitor",
+   "ok": true,
+   "count": 18
+  },
+  {
+   "name": "Middle East Spectator",
+   "ok": true,
+   "count": 8
+  }
+ ]
+}
