@@ -1,0 +1,73 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android-apk.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Android SDK lisansları (Gradle eksik platformu kendisi indirir)
+        working-directory: .
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
+
+      - name: Web build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Gradle assembleDebug
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk NewShit-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewShit-debug-apk
+          path: app/NewShit-debug.apk
+
+      - name: Publish "apk-latest" pre-release (main only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: NewShit APK (son derleme)
+          prerelease: true
+          make_latest: false
+          body: "main dalından otomatik derlenen debug APK. Telefona indirip kurabilirsin (Bilinmeyen kaynaklara izin ver)."
+          files: app/NewShit-debug.apk
